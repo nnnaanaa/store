@@ -1,0 +1,207 @@
+# 閉域サーバーへの配置手順
+
+対象: Tomcat 9 が動いている Windows Server（インターネット接続なし）
+配置するもの: このフォルダ（`traffic-graph`）一式。外部ライブラリや追加のインストールは不要です。
+
+---
+
+## 0. 前提の確認
+
+| 項目 | 条件 |
+|---|---|
+| Tomcat | 9.x がサービスとして起動している |
+| 閲覧するブラウザ | Microsoft Edge / Google Chrome / Firefox の**最近のバージョン**（Chrome・Edge 92 以降、Firefox 90 以降）。**Internet Explorer では動きません** |
+| 作業権限 | サーバーの管理者権限（`Program Files` 配下へのコピー、ファイアウォール設定のため） |
+
+---
+
+## 1. 持ち込むファイルを用意する（ネットにつながるPCで）
+
+1. GitHub の `store` リポジトリから `traffic-graph` フォルダを取得する（ZIP ダウンロードなど）
+2. 閉域に持ち込むのは次のファイルだけで足ります
+
+```
+traffic-graph/
+├─ index.html
+├─ css/style.css
+├─ js/（config.js, csv.js, stats.js, chart-view.js, main.js）
+├─ steps/          ← 学習用。本番で不要なら除いてよい
+└─ csv/            ← サンプルデータ。本番では不要（動作確認用に残してもよい）
+```
+
+`tools/`（サンプルCSV作成スクリプト）と `README.md` / `DEPLOY.md` は持ち込まなくても動きます。
+
+3. 社内の持ち込み手順（媒体・ウイルスチェックなど）に従ってサーバーへ移す
+
+---
+
+## 2. サーバーの Tomcat の情報を確認する
+
+PowerShell（管理者）で実行します。
+
+### 2-1. Tomcat の場所（CATALINA_BASE）
+
+```powershell
+Get-ChildItem "HKLM:\SOFTWARE\Apache Software Foundation","HKLM:\SOFTWARE\WOW6432Node\Apache Software Foundation" -Recurse -ErrorAction SilentlyContinue | Where-Object PSChildName -eq Java | ForEach-Object { (Get-ItemProperty $_.PSPath).Options | Select-String catalina.base }
+```
+
+以下、出てきたパスを `$base` に入れて使います（例）。
+
+```powershell
+$base = "C:\Program Files\Apache Software Foundation\Tomcat 9.0"
+```
+
+### 2-2. ポート
+
+```powershell
+$p = (Get-CimInstance Win32_Service -Filter "Name='Tomcat9'").ProcessId; Get-NetTCPConnection -State Listen -OwningProcess $p | Select-Object LocalPort
+```
+
+### 2-3. 公開フォルダ（appBase）
+
+```powershell
+Select-String -Path "$base\conf\server.xml" -Pattern '<Host '
+```
+
+`appBase="webapps"` なら配置先は `$base\webapps\` です。
+
+### 2-4. `traffic` という名前が空いているか
+
+```powershell
+Test-Path "$base\webapps\traffic"
+```
+
+`True` なら同名のアプリが既にあります。別の名前（例: `traffic-graph`）で配置してください（URL もその名前になります）。
+
+---
+
+## 3. 配置する
+
+持ち込んだ `traffic-graph` フォルダの中身を `webapps\traffic\` にコピーします。
+
+```powershell
+Copy-Item -Recurse "D:\持ち込み\traffic-graph\*" "$base\webapps\traffic\"
+```
+
+Tomcat は `webapps` に置かれたフォルダを自動で公開するため、**再起動は不要**です（数秒待つ）。
+
+---
+
+## 4. CSV の場所を決める
+
+### 方法A: CSV を `webapps\traffic\csv\` に出力する（簡単）
+
+- 機器のCSV出力先を `$base\webapps\traffic\csv\` にする
+- `js\config.js` の `csvDir: 'csv/'` はそのまま
+
+### 方法B: CSV は今の場所のまま、Tomcat から見えるようにする（おすすめ）
+
+アプリを入れ替えてもCSVに影響しないので、運用はこちらが安全です。
+
+1. `$base\conf\Catalina\localhost\csvdata.xml` を新規作成（例: CSVが `D:\csv` にある場合）
+
+```xml
+<Context docBase="D:\csv" />
+```
+
+2. `js\config.js` を変更
+
+```js
+csvDir: '/csvdata/',
+```
+
+3. Tomcat のサービス実行アカウントに、CSVフォルダの**読み取り権限**があるか確認
+   （services.msc → Tomcat9 → 「ログオン」タブでアカウントを確認し、`D:\csv` のプロパティ → セキュリティ で権限を付与）
+
+4. 通常は**数秒で自動的に反映**されます（Tomcat が `conf\Catalina\localhost\` の新しいファイルを自動で読み込むため）。
+   反映されない場合だけ Tomcat を再起動します（管理者権限が必要）。
+
+```powershell
+Restart-Service Tomcat9
+```
+
+5. ブラウザで CSV が直接開けるか確認: `http://localhost:ポート/csvdata/device1.csv`
+
+---
+
+## 5. 設定を実データに合わせる（`js\config.js`）
+
+メモ帳などで編集します（保存時の文字コードは UTF-8）。
+
+| 項目 | 設定する内容 |
+|---|---|
+| `devices` | 4台分の `label`（画面の表示名）と `file`（CSVファイル名） |
+| `encoding` | CSVが Shift_JIS なら `'shift_jis'`（文字化けで判断） |
+| `timeColumn` | 日時の列番号（0始まり。1列目なら 0） |
+| `missingTokens` | 欠測を表す文字（`Nothing` 以外にもあれば追加） |
+| `unit` | 値の単位（表示のみ） |
+
+日時の書式が `2026/10/01 09:00` または `2026-10-01 09:00:00` 以外の場合は、`js\csv.js` の `parseTime()` の修正が必要です。
+
+---
+
+## 6. ファイアウォールを開ける（他のPCから見る場合）
+
+ポートと、許可するネットワークは環境に合わせて変更してください。
+
+```powershell
+New-NetFirewallRule -DisplayName "Tomcat traffic-graph" -Direction Inbound -Protocol TCP -LocalPort 18080 -RemoteAddress 192.168.1.0/24 -Action Allow
+```
+
+既に Tomcat 用の許可ルールがある場合は不要です。
+
+---
+
+## 7. 動作確認
+
+### サーバー上で
+
+```powershell
+(Invoke-WebRequest -UseBasicParsing http://localhost:18080/traffic/).StatusCode
+```
+
+`200` ならOK。
+
+### ブラウザで（クライアントPCから）
+
+`http://サーバー名:ポート/traffic/` を開き、次を確認します。
+
+- [ ] 画面上部に「機器1: IF 30本 / 表示 ○時点（全 ○時点、最新 ○○）」と表示される
+- [ ] 機器1〜4 のボタンを押して、それぞれ表示が切り替わる
+- [ ] 「最新」の日時が、CSVの最終行の日時と一致している
+- [ ] IF一覧で、欠測の多いIFの「欠測」列に数が出ている
+- [ ] グラフにマウスを乗せると値が出る
+
+---
+
+## 8. うまくいかないとき
+
+| 症状 | 原因と対処 |
+|---|---|
+| 「HTMLを直接開いているため…」 | ファイルをダブルクリックで開いている。`http://...` のURLで開く |
+| 「CSVを取得できません … HTTP 404」 | CSVの場所かファイル名が違う。`config.js` の `csvDir` / `devices[].file` と、実際のURLをブラウザで直接開いて確認 |
+| 「CSVを取得できません … HTTP 403 / 500」 | 方法Bで、サービスアカウントにCSVフォルダの読み取り権限がない |
+| 日本語が文字化けする | `config.js` の `encoding` を `'shift_jis'` にする |
+| 「データ行がありません」 | 日時の列番号（`timeColumn`）か日時の書式が合っていない |
+| 画面が真っ白で何も出ない | ブラウザが古い（IEなど）。または F12 → Console のエラーを確認 |
+| CSVを更新したのに古いまま | 画面の「再読み込み」ボタンを押す（CSVはキャッシュしない設定） |
+| JSを更新したのに古いまま | ブラウザで Ctrl+F5（強制再読み込み） |
+
+ログ: `$base\logs\` の `localhost_access_log.*.txt`（どのURLに何番が返ったか）と `catalina.*.log`
+
+---
+
+## 9. アプリを更新するとき
+
+1. `js\config.js` をバックアップする（実データ用に変更済みのため）
+2. 新しいファイルを上書きコピーする
+3. `js\config.js` をバックアップから戻す（新しい設定項目が増えていたら追記）
+4. ブラウザで Ctrl+F5
+
+## 10. 撤去するとき
+
+```powershell
+Remove-Item -Recurse "$base\webapps\traffic"
+```
+
+方法Bを使った場合は `$base\conf\Catalina\localhost\csvdata.xml` も削除します（数秒で公開が止まります）。CSV本体は消えません。

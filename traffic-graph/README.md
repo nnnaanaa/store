@@ -90,6 +90,8 @@ CSVファイル ──fetch──▶ 文字列 ──parseWideCsv──▶ { int
 
 ## Tomcat への配置
 
+閉域サーバーへの詳しい手順は [DEPLOY.md](DEPLOY.md) を参照。
+
 1. このフォルダを `<Tomcat>\webapps\traffic\` としてコピーする
 2. ブラウザで `http://サーバー:ポート/traffic/` を開く（STEPは `/traffic/steps/step1_fetch.html`）
 
