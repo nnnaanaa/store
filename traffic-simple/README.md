@@ -17,6 +17,7 @@ traffic-simple/
 ├─ index.html   画面の部品だけ（<style> や <script> の中身は書かない）
 ├─ style.css    見た目（線の色・太さもここ）
 ├─ app.js       処理のすべて（約100行）
+├─ IMPLEMENTATION.md  コードなしの実装メモ（自分で書くとき用）
 └─ csv/         device1.csv 〜 device4.csv（サンプル）
 ```
 
@@ -39,6 +40,8 @@ HTML・CSS・JavaScript は完全に分けています。JavaScript が作るグ
 まずシンプル版で仕組みをつかみ、必要な機能だけ完成版を参考に足していく、という使い方を想定しています。
 
 ## 処理の流れ（app.js）
+
+> 自分で一から書く場合は、[IMPLEMENTATION.md](IMPLEMENTATION.md)（コードなしの実装メモ）を見ながら書くのがおすすめです。
 
 1. **loadDevice()**: 機器のCSVを `fetch` で読み、1行目からIFの選択肢を作る
 2. **toNumber()**: セルの文字を数値にする。空欄・`Nothing` などは `null`（欠測）
