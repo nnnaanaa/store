@@ -66,8 +66,11 @@ h2 small { color: var(--text-secondary); font-weight: 400; margin-left: 8px; }
 .chart-svg { display: block; overflow: visible; }
 .chart-grid { stroke: var(--grid); stroke-width: 1; }
 .chart-tick { fill: var(--text-secondary); font-size: 11px; }
-.chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.chart-cursor { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.chart-line { fill: none; stroke: var(--series-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-point { fill: var(--series-color); }
+.chart-hit { fill: transparent; }
+.chart-cursor { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; visibility: hidden; }
+.chart-cursor.is-visible { visibility: visible; }
 .chart-tooltip {
   position: absolute; pointer-events: none; z-index: 1;
   background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px;
@@ -84,5 +87,19 @@ th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
 th { color: var(--text-secondary); font-weight: 500; position: sticky; top: 0; background: var(--surface-1); }
 tr.selected td { font-weight: 600; }
 .missing { color: var(--missing); }
-.swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; background: var(--series-color); }
+
+/* 色番号のクラス。JS は class="series-3" のように番号だけを付け、実際の色はここで決める。
+   --series-color を線・点・凡例の見本がそれぞれ使う */
+.series-1 { --series-color: var(--series-1); }
+.series-2 { --series-color: var(--series-2); }
+.series-3 { --series-color: var(--series-3); }
+.series-4 { --series-color: var(--series-4); }
+.series-5 { --series-color: var(--series-5); }
+.series-6 { --series-color: var(--series-6); }
+.series-7 { --series-color: var(--series-7); }
+.series-8 { --series-color: var(--series-8); }
+
+/* 非対応ブラウザ向けの表示（対応ブラウザでは main.js が消す） */
+.unsupported { color: var(--critical); font-weight: 600; }
 pre { white-space: pre; overflow: auto; max-height: 400px; font-size: 12px; }

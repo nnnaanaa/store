@@ -25,6 +25,49 @@ Tomcat 9 に置くだけで動く、CSV → グラフ表示のサンプルです
 - 必要なのは Tomcat 9 と、このフォルダ一式だけです。インターネットから何かを取得する手順はありません。
 - コード中の `http://www.w3.org/2000/svg` は SVG の「名前空間」という識別子で、通信は発生しません。
 
+## HTML・CSS・JavaScript は完全に分離
+
+- HTML（`.html`）には `<style>` も `<script>` の中身も書かない。見た目は `css/style.css`、処理は `js/*.js`（STEPページは `steps/*.js`）
+- JavaScript が画面の部品を作るときも `style="..."` は使わず、**class を付けるだけ**。色や太さは CSS で決める
+  - 例: 線の色は JS が `class="series-3"` を付け、`style.css` の `.series-3` が実際の色を決める
+  - 例外: ツールチップの表示位置（マウスに合わせて毎回変わるため、JS で `left` / `top` を指定）
+
+## 対応ブラウザ
+
+MDN のブラウザ互換性データ（browser-compat-data）で、使っている機能ごとに対応バージョンを確認しています。
+
+| ブラウザ | 対応 | 最低バージョン |
+|---|---|---|
+| Microsoft Edge（Chromium版） | ○ | 79 以降 |
+| Google Chrome | ○ | 61 以降 |
+| Firefox | ○ | 60 以降 |
+| Safari | ○ | 10.1 以降 |
+| 旧 Edge（EdgeHTML 18 以前） | × | 「非対応です」と表示 |
+| Internet Explorer 11 | × | 「このブラウザでは表示できません」と表示 |
+
+最低バージョンを決めている機能:
+
+| 機能 | 使っている所 | Chrome | Edge | Firefox | Safari |
+|---|---|---|---|---|---|
+| `<script type="module">`（import） | 全ページ | 61 | 79 | 60 | 10.1 |
+| `async` / `await` | CSVの読み込み | 55 | 15 | 52 | 10.1 |
+| `TextDecoder`（文字コード変換） | `csv.js` | 38 | 79 | 19 | 10.1 |
+| `fetch` | `csv.js` | 42 | 14 | 39 | 10.1 |
+| `Object.entries` | `chart-view.js` | 54 | 14 | 47 | 10.1 |
+| CSS変数 `var(--…)` | `style.css` | 49 | 15 | 31 | 9.1 |
+
+古いブラウザでは**見た目だけが少し変わる**（動作には影響しない）機能:
+
+| 機能 | 古いブラウザでの見え方 | 対応バージョン（Chrome / Firefox / Safari） |
+|---|---|---|
+| ダークモード（`prefers-color-scheme`） | 常に明るい配色 | 76 / 67 / 12.1 |
+| 並びの隙間（flex の `gap`） | フィルター部品の間隔が詰まる | 84 / 63 / 14.1 |
+| 日付入力（`type="date"`） | カレンダーが出ず、`2026-12-01` の形で手入力 | 20 / 57 / 14.1 |
+| 表の見出し固定（`position: sticky`） | スクロールで見出しが流れる | 56 / 32 / 13 |
+
+新しすぎる書き方（`.at()`、`??`、`?.`、`flatMap`、トップレベル `await` など）は、古いブラウザで動かなくなるため**使っていません**。
+コードを書き足すときも、上の表より新しい機能を使う場合は MDN で対応バージョンを確認してください。
+
 ## フォルダ構成
 
 ```
@@ -37,10 +80,10 @@ traffic/
 │  ├─ stats.js         集計（平均・最大・欠測数）
 │  ├─ chart-view.js    グラフ描画（SVGで自前描画・外部ライブラリなし）
 │  └─ main.js          画面の制御（状態 → 描画）
-├─ steps/              学習用の段階別ページ
-│  ├─ step1_fetch.html
-│  ├─ step2_parse.html
-│  └─ step3_chart.html
+├─ steps/              学習用の段階別ページ（HTML と JS を1組ずつ）
+│  ├─ step1_fetch.html / step1_fetch.js
+│  ├─ step2_parse.html / step2_parse.js
+│  └─ step3_chart.html / step3_chart.js
 ├─ csv/                サンプルCSV
 └─ tools/
    ├─ make_sample_csv.js   サンプルCSVの作成
@@ -70,9 +113,9 @@ CSVファイル ──fetch──▶ 文字列 ──parseWideCsv──▶ { int
 
 | STEP | ページ | 学ぶこと | 読むコード |
 |---|---|---|---|
-| 1 | `steps/step1_fetch.html` | ブラウザからサーバー上のCSVを読む（`fetch` / `async` / `await`） | そのページ内のみ |
-| 2 | `steps/step2_parse.html` | 文字列 → 数値への変換、**欠測（Nothing）を null にする理由** | `js/config.js` → `js/csv.js` |
-| 3 | `steps/step3_chart.html` | SVG で折れ線グラフを描く仕組み（値 → 座標の変換）、**欠測で線が途切れる**表示 | `js/stats.js` → `js/chart-view.js` |
+| 1 | `steps/step1_fetch.html` | ブラウザからサーバー上のCSVを読む（`fetch` / `async` / `await`） | `steps/step1_fetch.js` |
+| 2 | `steps/step2_parse.html` | 文字列 → 数値への変換、**欠測（Nothing）を null にする理由** | `steps/step2_parse.js` → `js/config.js` → `js/csv.js` |
+| 3 | `steps/step3_chart.html` | SVG で折れ線グラフを描く仕組み（値 → 座標の変換）、**欠測で線が途切れる**表示 | `steps/step3_chart.js` → `js/stats.js` → `js/chart-view.js` |
 | 完成 | `index.html` | 機器の切替・期間指定・IFの選択（最大8本）・集計表 | `js/main.js` |
 
 ### 理解しておきたいポイント

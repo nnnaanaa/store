@@ -40,7 +40,7 @@ export async function fetchCsvText(fileName) {
 // 2. セルの文字列を「数値」か「null（欠測）」に変換する
 // ---------------------------------------------------------------------
 export function toNumberOrNull(cell) {
-  const text = (cell ?? '').trim();
+  const text = (cell === undefined ? '' : cell).trim();   // 列が足りない行では cell が undefined
 
   // 'Nothing' や空欄などは欠測
   if (CONFIG.missingTokens.includes(text.toLowerCase())) return null;
@@ -102,7 +102,7 @@ export function parseWideCsv(text) {
   const rows = [];
   for (const line of lines.slice(1)) {
     const cells = splitCsvLine(line);
-    const label = (cells[CONFIG.timeColumn] ?? '').trim();
+    const label = (cells[CONFIG.timeColumn] || '').trim();
     const time = parseTime(label);
     if (!time) continue;  // 日時が読めない行は飛ばす（壊れた行・途中の空行対策）
 

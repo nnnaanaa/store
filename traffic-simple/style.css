@@ -1,0 +1,11 @@
+body { font-family: "Yu Gothic UI", Meiryo, sans-serif; margin: 20px; }
+label { margin-right: 16px; }
+.error { color: #c62828; }
+
+/* グラフ（app.js が中身を作る） */
+/* 画面が狭いときは縮む（最大 900px）。高さは viewBox の比率で自動的に決まる */
+#chart { display: block; width: 100%; max-width: 900px; height: auto; border: 1px solid #ccc; background: #fff; }
+#chart text { font-size: 11px; fill: #666; }
+#chart .axis { stroke: #999; }
+#chart .grid { stroke: #eee; }
+#chart .line { fill: none; stroke: #257de0; stroke-width: 2; }

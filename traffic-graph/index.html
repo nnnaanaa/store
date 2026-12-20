@@ -10,6 +10,12 @@
 <body>
 <h1>機器別 IF通信量</h1>
 
+<!-- 古いブラウザ（Internet Explorer など）では js/main.js が動かないため、この表示が残る。
+     対応ブラウザでは main.js が起動時にこの表示を消す -->
+<p id="unsupported" class="unsupported">
+  このブラウザでは表示できません。Microsoft Edge または Google Chrome（最近のバージョン）で開いてください。
+</p>
+
 <!-- ① 絞り込み: 機器・期間 -->
 <div class="card filters">
   <div class="device-tabs" id="deviceTabs"><!-- main.js がボタンを作る --></div>

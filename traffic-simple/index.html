@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>IF通信量（シンプル版）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>IF通信量（シンプル版）</h1>
+
+<!-- 古いブラウザ（Internet Explorer など）では app.js が動かないため、この表示が残る。
+     対応ブラウザでは app.js が最初にこの表示を消す -->
+<p id="unsupported" class="error">
+  このブラウザでは表示できません。Microsoft Edge または Google Chrome で開いてください。
+</p>
+
+<label>機器
+  <select id="device">
+    <option value="device1.csv">機器1</option>
+    <option value="device2.csv">機器2</option>
+    <option value="device3.csv">機器3</option>
+    <option value="device4.csv">機器4</option>
+  </select>
+</label>
+<label>IF <select id="iface"></select></label>
+
+<p id="msg"></p>
+<!-- viewBox: 中の座標は常に 900×360 として描き、実際の表示サイズは style.css で画面幅に合わせる -->
+<svg id="chart" viewBox="0 0 900 360"></svg>
+
+<!-- 処理はすべて app.js。defer を付けると、HTMLを読み終わってから実行される -->
+<script src="app.js" defer></script>
+</body>
+</html>

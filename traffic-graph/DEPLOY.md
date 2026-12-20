@@ -10,7 +10,7 @@
 | 項目 | 条件 |
 |---|---|
 | Tomcat | 9.x がサービスとして起動している |
-| 閲覧するブラウザ | Microsoft Edge / Google Chrome / Firefox の**最近のバージョン**（Chrome・Edge 92 以降、Firefox 90 以降）。**Internet Explorer では動きません** |
+| 閲覧するブラウザ | Edge（Chromium版）79 以降 / Chrome 61 以降 / Firefox 60 以降 / Safari 10.1 以降。**Internet Explorer・旧 Edge（EdgeHTML）では動きません**（画面に「非対応」と表示されます）。詳細は README の「対応ブラウザ」 |
 | 作業権限 | サーバーの管理者権限（`Program Files` 配下へのコピー、ファイアウォール設定のため） |
 
 ---
@@ -183,7 +183,8 @@ New-NetFirewallRule -DisplayName "Tomcat traffic-graph" -Direction Inbound -Prot
 | 「CSVを取得できません … HTTP 403 / 500」 | 方法Bで、サービスアカウントにCSVフォルダの読み取り権限がない |
 | 日本語が文字化けする | `config.js` の `encoding` を `'shift_jis'` にする |
 | 「データ行がありません」 | 日時の列番号（`timeColumn`）か日時の書式が合っていない |
-| 画面が真っ白で何も出ない | ブラウザが古い（IEなど）。または F12 → Console のエラーを確認 |
+| 「このブラウザでは表示できません」「非対応です」 | Internet Explorer や旧 Edge で開いている。Edge（Chromium版）か Chrome で開く。Edge のバージョンは「設定 → Microsoft Edge について」で確認 |
+| 画面が真っ白で何も出ない | F12 → Console のエラーを確認（JSファイルが 404 になっていないか、など） |
 | CSVを更新したのに古いまま | 画面の「再読み込み」ボタンを押す（CSVはキャッシュしない設定） |
 | JSを更新したのに古いまま | ブラウザで Ctrl+F5（強制再読み込み） |
 

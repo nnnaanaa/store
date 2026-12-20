@@ -12,7 +12,7 @@
 import { CONFIG } from './config.js';
 import { loadDevice } from './csv.js';
 import { summarize, seriesOf } from './stats.js';
-import { drawLineChart, cssVar } from './chart-view.js';
+import { drawLineChart } from './chart-view.js';
 
 const $ = id => document.getElementById(id);
 
@@ -125,7 +125,7 @@ function render() {
   renderTable(rows);
 
   setStatus(`${state.device.label}: IF ${state.data.interfaces.length}本 / ` +
-            `表示 ${rows.length}時点（全 ${state.data.rows.length}時点、最新 ${state.data.rows.at(-1).label}）`);
+            `表示 ${rows.length}時点（全 ${state.data.rows.length}時点、最新 ${state.data.rows[state.data.rows.length - 1].label}）`);
 }
 
 function renderDeviceTabs() {
@@ -146,7 +146,7 @@ function renderChart(rows) {
     .sort((a, b) => a[1] - b[1])
     .map(([i, slot]) => ({
       name: state.data.interfaces[i],
-      color: cssVar(`--series-${slot}`),
+      slot,   // 色の番号。実際の色は style.css の .series-1〜8
       values: seriesOf(rows, i),
     }));
 
@@ -168,7 +168,7 @@ function renderTable(rows) {
     const checked = slot !== undefined;
     // 8本選択済みなら、未選択のチェックボックスは押せなくする
     const disabled = !checked && full ? 'disabled' : '';
-    const swatch = checked ? `<span class="swatch" style="background:var(--series-${slot})"></span>` : '';
+    const swatch = checked ? `<span class="swatch series-${slot}"></span>` : '';
 
     html += `<tr class="${checked ? 'selected' : ''}">` +
       `<td><input type="checkbox" data-if="${i}" ${checked ? 'checked' : ''} ${disabled}></td>` +
@@ -208,7 +208,13 @@ $('ifTable').addEventListener('change', e => {
 // ---------------------------------------------------------------------
 // 起動
 // ---------------------------------------------------------------------
-if (location.protocol === 'file:') {
+// ここまで実行できた = 対応ブラウザなので、index.html の「非対応」の表示を消す
+$('unsupported').remove();
+
+if (typeof TextDecoder === 'undefined') {
+  // 旧 Edge（EdgeHTML 18 以前）など。CSVを文字に変換する機能がない
+  setStatus('このブラウザは非対応です（TextDecoder がありません）。Microsoft Edge（新しい版）または Google Chrome で開いてください', true);
+} else if (location.protocol === 'file:') {
   setStatus('HTMLを直接開いているためCSVを読めません。Tomcat経由（http://サーバー:ポート/...）で開いてください', true);
 } else {
   selectDevice(CONFIG.devices[0]);
