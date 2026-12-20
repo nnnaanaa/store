@@ -42,7 +42,10 @@ traffic/
 │  ├─ step2_parse.html
 │  └─ step3_chart.html
 ├─ csv/                サンプルCSV
-└─ tools/make_sample_csv.js
+└─ tools/
+   ├─ make_sample_csv.js   サンプルCSVの作成
+   ├─ serve.ps1            お試し用の簡易Webサーバー（PowerShell）
+   └─ serve.bat            ↑をダブルクリックで起動
 ```
 
 ## データの流れ
@@ -93,6 +96,7 @@ CSVファイル ──fetch──▶ 文字列 ──parseWideCsv──▶ { int
 ## Tomcat への配置
 
 閉域サーバーへの詳しい手順は [DEPLOY.md](DEPLOY.md) を参照。
+Tomcat がないPCで試すときは [TRYOUT.md](TRYOUT.md)（PowerShell だけで動く簡易サーバー `tools\serve.bat`）を参照。
 
 1. このフォルダを `<Tomcat>\webapps\traffic\` としてコピーする
 2. ブラウザで `http://サーバー:ポート/traffic/` を開く（STEPは `/traffic/steps/step1_fetch.html`）
