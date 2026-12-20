@@ -1,0 +1,52 @@
+/* 線の色はここだけで決める。main = 選んだIF、sub = 比較するIF */
+:root {
+  --main: #257de0;   /* 青 */
+  --sub:  #f47230;   /* オレンジ */
+}
+
+body { font-family: "Yu Gothic UI", Meiryo, sans-serif; margin: 20px; color: #222; }
+h1 { font-size: 22px; }
+.error { color: #c62828; }
+.hint { color: #888; font-size: 12px; }
+
+/* 選択欄を横に並べる。狭い画面では折り返す */
+.controls { display: flex; flex-wrap: wrap; align-items: center; }
+.controls label, .controls button { margin: 0 16px 8px 0; }
+
+/* 色の見本（凡例の代わり） */
+.swatch { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; }
+.swatch.main { background: var(--main); }
+.swatch.sub  { background: var(--sub); }
+
+/* 集計の表 */
+.stats { border-collapse: collapse; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.stats th, .stats td { border-bottom: 1px solid #ddd; padding: 4px 12px; text-align: right; }
+.stats th:first-child, .stats td:first-child { text-align: left; }
+.stats th { color: #888; font-weight: normal; font-size: 12px; }
+
+/* グラフ（app.js が中身を作る）。画面が狭いときは縮む（最大 900px） */
+#chart { display: block; width: 100%; max-width: 900px; height: auto; border: 1px solid #ccc; background: #fff; }
+#chart text { font-size: 11px; fill: #666; }
+#chart .axis { stroke: #999; }
+#chart .grid { stroke: #eee; }
+
+/* 線・点・平均線・欠測の印。class="line main" のように、種類と色を組み合わせる */
+#chart .line { fill: none; stroke-width: 2; }
+#chart .avg-line { stroke-width: 1; stroke-dasharray: 6 4; }   /* 点線 */
+#chart .missing-mark { stroke-width: 2; }
+#chart .main.line, #chart .main.avg-line, #chart .main.missing-mark { stroke: var(--main); }
+#chart .sub.line,  #chart .sub.avg-line,  #chart .sub.missing-mark  { stroke: var(--sub); }
+#chart .main.point { fill: var(--main); }
+#chart .sub.point  { fill: var(--sub); }
+#chart .main.avg-label { fill: var(--main); }
+#chart .sub.avg-label  { fill: var(--sub); }
+#chart .point:hover { fill: #222; }   /* マウスを乗せた点は黒に */
+
+/* スマホなど狭い画面: グラフ全体が縮むので、グラフ内の文字だけ大きくして読めるようにする
+   （SVG の中の文字の大きさは viewBox の座標で数えるため、22 は画面上でおよそ 9px になる） */
+@media (max-width: 600px) {
+  #chart text { font-size: 22px; }
+}
+@media (max-width: 600px) {
+  .stats th, .stats td { white-space: nowrap; padding: 4px 6px; font-size: 13px; }
+}

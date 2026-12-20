@@ -1,0 +1,32 @@
+body { font-family: "Yu Gothic UI", Meiryo, sans-serif; margin: 20px; color: #222; max-width: 1200px; }
+h1 { font-size: 22px; }
+h2 { font-size: 17px; margin-top: 28px; border-bottom: 2px solid #257de0; padding-bottom: 4px; }
+h3 { font-size: 14px; margin: 0 0 6px; }
+.lead { color: #555; }
+.error { color: #c62828; }
+code { background: #f2f2f2; padding: 0 4px; border-radius: 3px; }
+
+/* 例のカードを並べる。画面幅に合わせて1〜3列になる */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-gap: 14px; }
+.card { border: 1px solid #ddd; border-radius: 8px; padding: 12px 14px; background: #fff; }
+.desc { color: #666; font-size: 13px; margin: 0 0 10px; }
+.out { margin: 10px 0 0; font-size: 13px; }
+.out output { font-weight: 600; color: #257de0; }
+
+select, input, button { font: inherit; }
+select[multiple] { min-width: 160px; }
+
+/* B1 ラジオボタンを横に並べる */
+.radio-group label { margin-right: 12px; white-space: nowrap; }
+
+/* B2 タブ風のボタン。選ばれているもの（aria-pressed="true"）を塗りつぶす */
+.tabs button { border: 1px solid #257de0; background: #fff; color: #257de0; padding: 4px 12px; border-radius: 6px; margin: 0 4px 4px 0; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: #257de0; color: #fff; }
+
+/* C1 スライダーは幅いっぱい */
+#c1 { width: 100%; }
+
+/* C3 チェックボックスの一覧。高さを決めてスクロール */
+.check-list { max-height: 160px; overflow: auto; border: 1px solid #eee; padding: 4px 8px; }
+.check-list label { display: block; }
+.check-list input:disabled + span { color: #bbb; }   /* 選べないものは薄く */

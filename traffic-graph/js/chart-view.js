@@ -40,7 +40,8 @@ export function niceTicks(maxValue, count = 5) {
   const rough = maxValue / count;                     // ざっくりの目盛り幅
   const pow10 = 10 ** Math.floor(Math.log10(rough));  // 桁（1, 10, 100, ...）
   // 桁に 1, 2, 5, 10 を掛けたもののうち、rough 以上で一番小さいものを使う
-  const step = [1, 2, 5, 10].map(m => m * pow10).find(s => s >= rough);
+  // 通信量は整数なので、0.2 のような小数の目盛りにはしない（最低 1）
+  const step = Math.max(1, [1, 2, 5, 10].map(m => m * pow10).find(s => s >= rough));
   const ticks = [];
   for (let v = 0; v < maxValue + step; v += step) ticks.push(v);
   return ticks;

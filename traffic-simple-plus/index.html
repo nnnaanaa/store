@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IF通信量（シンプル＋版）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>IF通信量（シンプル＋版）</h1>
+
+<!-- 古いブラウザ（Internet Explorer など）では app.js が動かないため、この表示が残る。
+     対応ブラウザでは app.js が最初にこの表示を消す -->
+<p id="unsupported" class="error">
+  このブラウザでは表示できません。Microsoft Edge または Google Chrome で開いてください。
+</p>
+
+<div class="controls">
+  <label>機器
+    <select id="device">
+      <option value="device1.csv">機器1</option>
+      <option value="device2.csv">機器2</option>
+      <option value="device3.csv">機器3</option>
+      <option value="device4.csv">機器4</option>
+    </select>
+  </label>
+  <label>IF <select id="iface"></select></label>
+  <!-- 値は「日数」。0 は全期間 -->
+  <label>期間
+    <select id="range">
+      <option value="7">直近7日</option>
+      <option value="30" selected>直近30日</option>
+      <option value="90">直近90日</option>
+      <option value="0">全期間</option>
+    </select>
+  </label>
+</div>
+
+<p id="msg"></p>
+
+<!-- 選んだIFの集計（app.js が数値を入れる） -->
+<div class="stats">
+  <div><span class="stat-label">最新</span><span id="statLatest" class="stat-value">-</span></div>
+  <div><span class="stat-label">平均</span><span id="statAvg" class="stat-value">-</span></div>
+  <div><span class="stat-label">最大</span><span id="statMax" class="stat-value">-</span></div>
+  <div><span class="stat-label">欠測</span><span id="statMissing" class="stat-value">-</span></div>
+</div>
+
+<!-- viewBox: 中の座標は常に 900×360 として描き、実際の表示サイズは style.css で画面幅に合わせる -->
+<svg id="chart" viewBox="0 0 900 360"></svg>
+<p class="hint">点にマウスを乗せると、日時と値が表示されます。</p>
+
+<!-- 処理はすべて app.js。defer を付けると、HTMLを読み終わってから実行される -->
+<script src="app.js" defer></script>
+</body>
+</html>

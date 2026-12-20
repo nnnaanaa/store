@@ -65,7 +65,7 @@ function draw() {
   const last = labels.length > 0 ? labels[labels.length - 1] : '';
 
   // 値 → 座標 の変換（SVGは下に行くほど y が大きいので、引き算で上下を逆にする）
-  const W = 900, H = 360, LEFT = 50, BOTTOM = 30, TOP = 10;
+  const W = 900, H = 360, LEFT = 70, BOTTOM = 30, TOP = 25;
   const max = Math.max(1, ...values.filter(v => v !== null));
   const x = i => LEFT + i * (W - LEFT - 20) / Math.max(1, values.length - 1);
   const y = v => H - BOTTOM - v / max * (H - BOTTOM - TOP);

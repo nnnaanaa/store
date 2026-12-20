@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>選択UIの実装例集</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>選択UIの実装例集</h1>
+<p class="lead">
+  「機器を選ぶ」「IFを選ぶ」「期間を選ぶ」ための部品の作り方を並べました。
+  各例の処理は <code>app.js</code> の同じ番号の関数（例: <code>exampleA1()</code>）にあります。
+  使い分けの表は <code>README.md</code> にあります。
+</p>
+
+<!-- 古いブラウザ（Internet Explorer など）では app.js が動かないため、この表示が残る -->
+<p id="unsupported" class="error">
+  このブラウザでは表示できません。Microsoft Edge または Google Chrome で開いてください。
+</p>
+
+<!-- ================================================================ -->
+<h2>A. プルダウン（&lt;select&gt;）の作り方</h2>
+
+<div class="grid">
+
+  <section class="card">
+    <h3>A1. HTMLに直接書く</h3>
+    <p class="desc">選択肢が決まっていて変わらないとき。いちばん簡単。JSは「選ばれた値を読む」だけ。</p>
+    <select id="a1">
+      <option value="device1.csv">機器1</option>
+      <option value="device2.csv">機器2</option>
+      <option value="device3.csv" selected>機器3</option>
+      <option value="device4.csv">機器4</option>
+    </select>
+    <p class="out">選択中: <output id="a1-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>A2. JSで文字列を組み立てて入れる（innerHTML）</h3>
+    <p class="desc">選択肢が多い・データから作るとき。短く書ける。ただし名前に &lt; などの記号が入ると表示が崩れる。</p>
+    <select id="a2"></select>
+    <p class="out">選択中: <output id="a2-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>A3. JSで部品を1つずつ作る（new Option）</h3>
+    <p class="desc">A2 と同じ結果を、文字列を組み立てずに作る。名前にどんな記号が入っても安全。</p>
+    <select id="a3"></select>
+    <p class="out">選択中: <output id="a3-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>A4. 表示名と値を分けたデータから作る＋初期選択</h3>
+    <p class="desc">画面の文字（表示名）と、プログラムで使う値（ファイル名など）を分けて持つ。最初に選ぶ項目もデータで決める。</p>
+    <select id="a4"></select>
+    <p class="out">選択中: <output id="a4-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>A5. グループ分け（&lt;optgroup&gt;）</h3>
+    <p class="desc">選択肢が多いとき、見出しで区切って探しやすくする。見出し自体は選べない。</p>
+    <select id="a5"></select>
+    <p class="out">選択中: <output id="a5-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>A6. 連動するプルダウン</h3>
+    <p class="desc">1つ目（機器）を選ぶと、2つ目（IF）の選択肢が変わる。グラフ画面の「機器→IF」と同じ形。</p>
+    <select id="a6-device"></select>
+    <select id="a6-iface"></select>
+    <p class="out">選択中: <output id="a6-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>A7. 複数選択（multiple）</h3>
+    <p class="desc">Ctrl（Mac は ⌘）を押しながらクリックで複数選べる。操作に慣れが要るので、C3 のチェックボックスのほうが分かりやすい。</p>
+    <select id="a7" multiple size="6"></select>
+    <p class="out">選択中: <output id="a7-out"></output></p>
+  </section>
+
+</div>
+
+<!-- ================================================================ -->
+<h2>B. プルダウン以外で1つ選ぶ</h2>
+
+<div class="grid">
+
+  <section class="card">
+    <h3>B1. ラジオボタン</h3>
+    <p class="desc">選択肢が少ない（2〜5個）とき。全部が最初から見えるので、クリック1回で選べる。</p>
+    <div id="b1" class="radio-group">
+      <!-- name を同じにすると、その中で1つしか選べなくなる -->
+      <label><input type="radio" name="b1-range" value="7"> 7日</label>
+      <label><input type="radio" name="b1-range" value="30" checked> 30日</label>
+      <label><input type="radio" name="b1-range" value="90"> 90日</label>
+      <label><input type="radio" name="b1-range" value="0"> 全期間</label>
+    </div>
+    <p class="out">選択中: <output id="b1-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>B2. ボタンを並べる（タブ風）</h3>
+    <p class="desc">機器の切り替えなど、よく切り替える選択に。今どれが選ばれているかを見た目で示す。</p>
+    <div id="b2" class="tabs"></div>
+    <p class="out">選択中: <output id="b2-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>B3. 入力しながら候補から選ぶ（&lt;datalist&gt;）</h3>
+    <p class="desc">選択肢がとても多い（IF 30本など）とき。「1/0/2」のように一部を打つと候補が絞られる。候補にない文字も打ててしまうので確認が要る。</p>
+    <input id="b3" list="b3-list" placeholder="IF名を入力（例: 1/0/2）">
+    <datalist id="b3-list"></datalist>
+    <p class="out">選択中: <output id="b3-out"></output></p>
+  </section>
+
+</div>
+
+<!-- ================================================================ -->
+<h2>C. 数・範囲・複数を選ぶ</h2>
+
+<div class="grid">
+
+  <section class="card">
+    <h3>C1. スライダー（type="range"）</h3>
+    <p class="desc">「直近何日」のように数を連続で変えたいとき。動かしている間も値が変わる（input イベント）。</p>
+    <input id="c1" type="range" min="1" max="90" step="1" value="30">
+    <p class="out">選択中: <output id="c1-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>C2. 日付（type="date"）</h3>
+    <p class="desc">開始日・終了日を選ぶとき。値は常に「2026-12-01」の形。古いブラウザではカレンダーが出ず、普通の入力欄になる。</p>
+    <label>開始 <input id="c2-from" type="date" value="2026-11-20"></label>
+    <label>終了 <input id="c2-to" type="date" value="2026-12-19"></label>
+    <p class="out">選択中: <output id="c2-out"></output></p>
+  </section>
+
+  <section class="card">
+    <h3>C3. チェックボックス（複数・上限あり）</h3>
+    <p class="desc">複数のIFを選ぶとき。上限（ここでは3つ）に達したら、残りを選べなくする。</p>
+    <div id="c3" class="check-list"></div>
+    <p class="out">選択中: <output id="c3-out"></output></p>
+  </section>
+
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

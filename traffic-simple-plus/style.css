@@ -1,0 +1,29 @@
+body { font-family: "Yu Gothic UI", Meiryo, sans-serif; margin: 20px; color: #222; }
+h1 { font-size: 22px; }
+.error { color: #c62828; }
+.hint { color: #888; font-size: 12px; }
+
+/* 選択欄を横に並べる。狭い画面では折り返す */
+.controls { display: flex; flex-wrap: wrap; }
+.controls label { margin: 0 16px 8px 0; }
+
+/* 集計（最新・平均・最大・欠測）を横に並べる */
+.stats { display: flex; flex-wrap: wrap; margin-bottom: 12px; }
+.stats > div { border: 1px solid #ddd; border-radius: 6px; padding: 6px 14px; margin: 0 8px 8px 0; min-width: 90px; }
+.stat-label { display: block; font-size: 12px; color: #888; }
+.stat-value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* グラフ（app.js が中身を作る）。画面が狭いときは縮む（最大 900px） */
+#chart { display: block; width: 100%; max-width: 900px; height: auto; border: 1px solid #ccc; background: #fff; }
+#chart text { font-size: 11px; fill: #666; }
+#chart .axis { stroke: #999; }
+#chart .grid { stroke: #eee; }
+#chart .line { fill: none; stroke: #257de0; stroke-width: 2; }
+#chart .point { fill: #257de0; }
+#chart .point:hover { fill: #f47230; }   /* マウスを乗せた点はオレンジに */
+
+/* スマホなど狭い画面: グラフ全体が縮むので、グラフ内の文字だけ大きくして読めるようにする
+   （SVG の中の文字の大きさは viewBox の座標で数えるため、22 は画面上でおよそ 9px になる） */
+@media (max-width: 600px) {
+  #chart text { font-size: 22px; }
+}
