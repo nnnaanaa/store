@@ -19,6 +19,12 @@ Tomcat 9 に置くだけで動く、CSV → グラフ表示のサンプルです
 
 サンプルCSVは `node tools/make_sample_csv.js` で作り直せます。
 
+## 完全閉域で動く
+
+- **外部ライブラリ・外部サイトへの参照は一切ありません。** グラフもブラウザ標準の SVG で自前描画しています（`js/chart-view.js`）。
+- 必要なのは Tomcat 9 と、このフォルダ一式だけです。インターネットから何かを取得する手順はありません。
+- コード中の `http://www.w3.org/2000/svg` は SVG の「名前空間」という識別子で、通信は発生しません。
+
 ## フォルダ構成
 
 ```
@@ -29,7 +35,7 @@ traffic/
 │  ├─ config.js        ★設定。実データに合わせるときはまずここ
 │  ├─ csv.js           CSVの取得と解析（Nothing → null）
 │  ├─ stats.js         集計（平均・最大・欠測数）
-│  ├─ chart-view.js    グラフ描画（Chart.js）
+│  ├─ chart-view.js    グラフ描画（SVGで自前描画・外部ライブラリなし）
 │  └─ main.js          画面の制御（状態 → 描画）
 ├─ steps/              学習用の段階別ページ
 │  ├─ step1_fetch.html
@@ -61,23 +67,25 @@ CSVファイル ──fetch──▶ 文字列 ──parseWideCsv──▶ { int
 |---|---|---|---|
 | 1 | `steps/step1_fetch.html` | ブラウザからサーバー上のCSVを読む（`fetch` / `async` / `await`） | そのページ内のみ |
 | 2 | `steps/step2_parse.html` | 文字列 → 数値への変換、**欠測（Nothing）を null にする理由** | `js/config.js` → `js/csv.js` |
-| 3 | `steps/step3_chart.html` | Chart.js で折れ線グラフ、**欠測で線が途切れる**表示 | `js/stats.js` → `js/chart-view.js` |
+| 3 | `steps/step3_chart.html` | SVG で折れ線グラフを描く仕組み（値 → 座標の変換）、**欠測で線が途切れる**表示 | `js/stats.js` → `js/chart-view.js` |
 | 完成 | `index.html` | 機器の切替・期間指定・IFの選択（最大8本）・集計表 | `js/main.js` |
 
 ### 理解しておきたいポイント
 
 1. **欠測は 0 ではなく null**
    0 として扱うと「通信が0だった」ことになり、平均が下がって見えます。
-   null にしておけば、集計では除外し（`stats.js`）、グラフでは線を途切れさせて（`spanGaps: false`）「測れなかった」ことがそのまま見えます。
+   null にしておけば、集計では除外し（`stats.js`）、グラフでは線を途切れさせて（`chart-view.js` ④ で null のとき筆を上げる）「測れなかった」ことがそのまま見えます。
 2. **数値にできない値はすべて欠測**
    `toNumberOrNull()` は `missingTokens` に書いた文字だけでなく、`ERR` のような想定外の文字も null にします。CSVに何が入ってきても画面が壊れないようにするためです。
 3. **30本を全部1つのグラフに出さない**
    線の色を見分けられるのはせいぜい8本です。全IFは表で一覧し、見たいものだけチェックしてグラフに出す構成にしています。
 4. **色はIFに固定する**
    選択を外しても、残ったIFの色は変わりません（`main.js` の `state.selected` と `freeColorSlot()`）。
-5. **状態 → render() で全部描き直す**
+5. **グラフは「値 → 座標」の変換だけ**
+   `chart-view.js` の `x(i)` と `y(v)` が、何番目の時点か・値の大きさを画面上の位置に変えています。あとは SVG の `<path>`（線）と `<circle>`（点）を置いているだけです。
+6. **状態 → render() で全部描き直す**
    操作のたびに `state` を書き換えて `render()` を呼ぶだけ、という形にしているので、処理の流れを追いやすくなっています。
-6. **キャッシュしない**
+7. **キャッシュしない**
    CSVは毎日更新されるので `fetch(url, { cache: 'no-store' })` で毎回サーバーから取ります。
 
 ## Tomcat への配置
@@ -115,4 +123,4 @@ CSVファイル ──fetch──▶ 文字列 ──parseWideCsv──▶ { int
 - 4台分を横並びで比較する画面
 - 前日比・前週比の表示
 - しきい値を超えたIFを表で強調する
-- グラフを PNG で保存する（Chart.js の `toBase64Image()`）
+- グラフを画像で保存する（SVG なので `container.querySelector('svg').outerHTML` を .svg ファイルとして保存できる）

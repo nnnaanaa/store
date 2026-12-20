@@ -4,15 +4,13 @@
 <meta charset="UTF-8">
 <title>STEP3: グラフにする</title>
 <link rel="stylesheet" href="../css/style.css">
-<!-- Chart.js（グラフ描画ライブラリ）。読み込むと window.Chart が使えるようになる -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 </head>
 <body>
 <h1>STEP3: 1台分・3本のIFを折れ線グラフにする</h1>
-<p>目的: STEP2 の結果を Chart.js に渡して描く。欠測の点で線が途切れることを確認する。</p>
+<p>目的: STEP2 の結果を js/chart-view.js（SVGで自前描画）に渡して描く。欠測の点で線が途切れることを確認する。</p>
 
 <div class="card">
-  <div class="chart-box"><canvas id="chart"></canvas></div>
+  <div class="chart-box" id="chart"></div>
 </div>
 
 <script type="module">
@@ -41,8 +39,10 @@ drawLineChart(document.getElementById('chart'), labels, series);
 
 // ▼ やってみよう
 //   1. [0, 1, 2] を [0, 5, 10] に変えて、別のIFを表示する
-//   2. js/chart-view.js の spanGaps を true にして、欠測の見え方の違いを比べる
+//   2. js/chart-view.js ④ の「if (v === null) { penDown = false; return; }」を
+//      「if (v === null) return;」に変えると、欠測をまたいで線がつながる。見え方を比べる
 //   3. slice(-40) を slice(-14) にして、直近1週間だけにする
+//   4. F12 → Elements でグラフを見ると、<path> や <circle> が並んでいるのが分かる
 </script>
 </body>
 </html>

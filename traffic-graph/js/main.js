@@ -154,7 +154,7 @@ function renderChart(rows) {
   const labels = rows.map(r => r.label.slice(5));
 
   drawLineChart($('chart'), labels, series);
-  $('chartNote').textContent = `${series.length} / 最大${CONFIG.maxSeries}本・単位 ${CONFIG.unit}`;
+  $('chartNote').textContent = `${series.length} / 最大${CONFIG.maxSeries}本`;
 }
 
 function renderTable(rows) {
@@ -210,8 +210,6 @@ $('ifTable').addEventListener('change', e => {
 // ---------------------------------------------------------------------
 if (location.protocol === 'file:') {
   setStatus('HTMLを直接開いているためCSVを読めません。Tomcat経由（http://サーバー:ポート/...）で開いてください', true);
-} else if (!window.Chart) {
-  setStatus('Chart.js を読み込めませんでした（index.html の <script src> を確認）', true);
 } else {
   selectDevice(CONFIG.devices[0]);
 }
