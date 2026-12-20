@@ -1,0 +1,73 @@
+/* 色はここで一括管理する。JavaScript からも cssVar('--series-1') のように読む */
+:root {
+  color-scheme: light;
+  --surface-0: #f6f6f6;      /* ページ背景 */
+  --surface-1: #ffffff;      /* カード背景 */
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --border: #e2e2e2;
+  --grid: #ececec;
+  --missing: #b0b0b0;        /* 欠測表示 */
+  --critical: #c62828;       /* エラー表示 */
+  /* グラフの線の色（8色）。見分けやすさを検証済みの並び順なので、順番は変えない */
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --border: #333333;
+    --grid: #2a2a2a;
+    --missing: #6a6a6a;
+    --critical: #ef6c6c;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 20px 24px 40px;
+  background: var(--surface-0); color: var(--text-primary);
+  font-family: "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif; font-size: 14px;
+}
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
+h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+h2 small { color: var(--text-secondary); font-weight: 400; margin-left: 8px; }
+
+.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; margin-bottom: 16px;
+}
+
+/* フィルター（機器・期間）を横一列に並べる */
+.filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.filters label { color: var(--text-secondary); display: inline-flex; gap: 6px; align-items: center; }
+.filters select, .filters input, .filters button { font: inherit; padding: 4px 8px; }
+
+.device-tabs { display: inline-flex; gap: 4px; }
+.device-tabs button {
+  border: 1px solid var(--border); background: var(--surface-0); color: var(--text-primary);
+  border-radius: 6px; padding: 5px 14px; cursor: pointer;
+}
+.device-tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); }
+
+#status { color: var(--text-secondary); margin: 0 0 12px; min-height: 1.4em; }
+#status.error { color: var(--critical); }
+
+.chart-box { position: relative; height: 360px; }
+
+/* IF一覧の表 */
+.table-wrap { max-height: 520px; overflow: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; position: sticky; top: 0; background: var(--surface-1); }
+tr.selected td { font-weight: 600; }
+.missing { color: var(--missing); }
+.swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+pre { white-space: pre; overflow: auto; max-height: 400px; font-size: 12px; }

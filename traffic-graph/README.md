@@ -1,0 +1,118 @@
+# 機器別 IF通信量グラフ（学習用サンプル）
+
+Tomcat 9 に置くだけで動く、CSV → グラフ表示のサンプルです。
+**コードをコピペせず、理解しながら自分で組み立てる**ことを目的に、段階（STEP）ごとに分けてあります。
+
+## 前提にしているCSV
+
+- 機器ごとに1ファイル（4台 → `device1.csv` 〜 `device4.csv`）
+- **横持ち**: 1列目が日時、2列目以降がIF（インターフェース）。IFは30本を想定
+- **1行 = 1回の測定**。1日2回（サンプルでは 09:00 と 21:00）
+- 毎日、行が下に追記されていく
+- 値がないセルは `Nothing` または空欄
+
+```
+日時,Gi1/0/1,Gi1/0/2,...,Gi1/0/30
+2026/10/01 09:00,334,180,...,Nothing
+2026/10/01 21:00,614,348,...,
+```
+
+サンプルCSVは `node tools/make_sample_csv.js` で作り直せます。
+
+## フォルダ構成
+
+```
+traffic/
+├─ index.html          完成版の画面
+├─ css/style.css       見た目（色はここで一括管理）
+├─ js/
+│  ├─ config.js        ★設定。実データに合わせるときはまずここ
+│  ├─ csv.js           CSVの取得と解析（Nothing → null）
+│  ├─ stats.js         集計（平均・最大・欠測数）
+│  ├─ chart-view.js    グラフ描画（Chart.js）
+│  └─ main.js          画面の制御（状態 → 描画）
+├─ steps/              学習用の段階別ページ
+│  ├─ step1_fetch.html
+│  ├─ step2_parse.html
+│  └─ step3_chart.html
+├─ csv/                サンプルCSV
+└─ tools/make_sample_csv.js
+```
+
+## データの流れ
+
+```
+CSVファイル ──fetch──▶ 文字列 ──parseWideCsv──▶ { interfaces, rows }
+                                                    │
+                       ┌────────────────────────────┤
+                       ▼                            ▼
+              stats.summarize()            seriesOf() で1本ずつ取り出す
+              （表: 平均・最大・欠測）              │
+                                                    ▼
+                                         drawLineChart()（グラフ）
+```
+
+## 進め方（おすすめの順番）
+
+各STEPのページを Tomcat 経由で開き、**動きを見る → コードを読む → 「やってみよう」を試す**を繰り返します。
+自分で作るときは、各STEPの内容を見ずに書いてみて、詰まったら見る、がおすすめです。
+
+| STEP | ページ | 学ぶこと | 読むコード |
+|---|---|---|---|
+| 1 | `steps/step1_fetch.html` | ブラウザからサーバー上のCSVを読む（`fetch` / `async` / `await`） | そのページ内のみ |
+| 2 | `steps/step2_parse.html` | 文字列 → 数値への変換、**欠測（Nothing）を null にする理由** | `js/config.js` → `js/csv.js` |
+| 3 | `steps/step3_chart.html` | Chart.js で折れ線グラフ、**欠測で線が途切れる**表示 | `js/stats.js` → `js/chart-view.js` |
+| 完成 | `index.html` | 機器の切替・期間指定・IFの選択（最大8本）・集計表 | `js/main.js` |
+
+### 理解しておきたいポイント
+
+1. **欠測は 0 ではなく null**
+   0 として扱うと「通信が0だった」ことになり、平均が下がって見えます。
+   null にしておけば、集計では除外し（`stats.js`）、グラフでは線を途切れさせて（`spanGaps: false`）「測れなかった」ことがそのまま見えます。
+2. **数値にできない値はすべて欠測**
+   `toNumberOrNull()` は `missingTokens` に書いた文字だけでなく、`ERR` のような想定外の文字も null にします。CSVに何が入ってきても画面が壊れないようにするためです。
+3. **30本を全部1つのグラフに出さない**
+   線の色を見分けられるのはせいぜい8本です。全IFは表で一覧し、見たいものだけチェックしてグラフに出す構成にしています。
+4. **色はIFに固定する**
+   選択を外しても、残ったIFの色は変わりません（`main.js` の `state.selected` と `freeColorSlot()`）。
+5. **状態 → render() で全部描き直す**
+   操作のたびに `state` を書き換えて `render()` を呼ぶだけ、という形にしているので、処理の流れを追いやすくなっています。
+6. **キャッシュしない**
+   CSVは毎日更新されるので `fetch(url, { cache: 'no-store' })` で毎回サーバーから取ります。
+
+## Tomcat への配置
+
+1. このフォルダを `<Tomcat>\webapps\traffic\` としてコピーする
+2. ブラウザで `http://サーバー:ポート/traffic/` を開く（STEPは `/traffic/steps/step1_fetch.html`）
+
+> HTMLをダブルクリックで開く（`file://`）と、ブラウザの制限でCSVを読めません。必ず Tomcat 経由で開いてください。
+> また `type="module"` の import も `file://` では動きません。
+
+### CSVが別の場所にある場合
+
+`<Tomcat>\conf\Catalina\localhost\csvdata.xml` を作り、
+
+```xml
+<Context docBase="D:\csv" />
+```
+
+`js/config.js` の `csvDir` を `'/csvdata/'` にします（Tomcat の再起動が必要）。
+
+## 実データに合わせるときのチェックリスト（js/config.js）
+
+| 項目 | 確認すること |
+|---|---|
+| `devices` | 機器名とCSVファイル名 |
+| `encoding` | 文字化けしたら `'shift_jis'` |
+| `timeColumn` | 日時が何列目か（0始まり） |
+| `missingTokens` | 欠測を表す文字（`Nothing` 以外にもあれば追加） |
+| `unit` | 値の単位（表示のみ） |
+
+日時の書式が `2026/10/01 09:00` / `2026-10-01 09:00:00` 以外なら、`js/csv.js` の `parseTime()` を直します。
+
+## 次のステップの例（自分で拡張してみる）
+
+- 4台分を横並びで比較する画面
+- 前日比・前週比の表示
+- しきい値を超えたIFを表で強調する
+- グラフを PNG で保存する（Chart.js の `toBase64Image()`）

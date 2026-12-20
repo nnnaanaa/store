@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>STEP3: グラフにする</title>
+<link rel="stylesheet" href="../css/style.css">
+<!-- Chart.js（グラフ描画ライブラリ）。読み込むと window.Chart が使えるようになる -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<h1>STEP3: 1台分・3本のIFを折れ線グラフにする</h1>
+<p>目的: STEP2 の結果を Chart.js に渡して描く。欠測の点で線が途切れることを確認する。</p>
+
+<div class="card">
+  <div class="chart-box"><canvas id="chart"></canvas></div>
+</div>
+
+<script type="module">
+import { loadDevice } from '../js/csv.js';
+import { CONFIG } from '../js/config.js';
+import { seriesOf } from '../js/stats.js';
+import { drawLineChart, cssVar } from '../js/chart-view.js';
+
+CONFIG.csvDir = '../' + CONFIG.csvDir;
+const data = await loadDevice(CONFIG.devices[0]);
+
+// 直近20日分（1日2点 × 20 = 40点）だけにする
+const rows = data.rows.slice(-40);
+
+// X軸の文字: '2026/10/01 09:00' → '10/01 09:00'
+const labels = rows.map(r => r.label.slice(5));
+
+// 先頭3本のIFを線にする。色は style.css の --series-1〜3
+const series = [0, 1, 2].map(i => ({
+  name: data.interfaces[i],
+  color: cssVar(`--series-${i + 1}`),
+  values: seriesOf(rows, i),
+}));
+
+drawLineChart(document.getElementById('chart'), labels, series);
+
+// ▼ やってみよう
+//   1. [0, 1, 2] を [0, 5, 10] に変えて、別のIFを表示する
+//   2. js/chart-view.js の spanGaps を true にして、欠測の見え方の違いを比べる
+//   3. slice(-40) を slice(-14) にして、直近1週間だけにする
+</script>
+</body>
+</html>
