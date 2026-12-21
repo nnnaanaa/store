@@ -14,7 +14,7 @@
 // 色や太さなどの見た目は JavaScript に書かず、すべて style.css の class で指定する。
 //
 // 描く順番:
-//   ① 凡例（HTML） ② 目盛りと補助線 ③ X軸の文字 ④ 線と点（点にマウスを乗せると値が出る）
+//   ① 凡例（HTML） ② 目盛りと補助線 ③ X軸の文字 ④ 線と点 ⑤ マウス操作（縦線＋ツールチップ）
 // =====================================================================
 
 
@@ -53,7 +53,7 @@ window.addEventListener('resize', () => { if (last) drawLineChart(...last); });
 // ---------------------------------------------------------------------
 // 本体
 // ---------------------------------------------------------------------
-//   unit … 値の単位（'MB' など。凡例と、点に乗せたときの表示に出す）
+//   unit … 値の単位（'MB' など。凡例とツールチップに出す）
 export function drawLineChart(container, labels, series, unit = '') {
   last = [container, labels, series, unit];
   container.innerHTML = '';   // 前回のグラフを消す
@@ -114,14 +114,46 @@ export function drawLineChart(container, labels, series, unit = '') {
     svgEl('path', { d, class: `chart-line series-${s.slot}` }, svg);
 
     // 1日2点と点が少ないので、点も描く（前後が欠測の1点だけの値も見えるように）
-    // 点の中に <title> を入れておくと、マウスを乗せたときにブラウザが小さな吹き出しで出してくれる
-    // （位置の計算などは要らない。ブラウザ標準の機能）
     s.values.forEach((v, i) => {
-      if (v === null) return;
-      const point = svgEl('circle', { cx: x(i), cy: y(v), r: 2.5, class: `chart-point series-${s.slot}` }, svg);
-      const title = svgEl('title', {}, point);
-      title.textContent = `${s.name}\n${labels[i]}  ${v.toLocaleString()} ${unit}`;
+      if (v !== null) svgEl('circle', { cx: x(i), cy: y(v), r: 2.5, class: `chart-point series-${s.slot}` }, svg);
     });
   }
 
+  // ⑤ マウス操作: 一番近い時点に縦線を出し、その時点の全IFの値を表示する
+  const cursor = svgEl('line', { y1: m.top, y2: m.top + h, class: 'chart-cursor' }, svg);  // 最初は CSS で非表示
+  const tooltip = document.createElement('div');
+  tooltip.className = 'chart-tooltip';
+  tooltip.hidden = true;
+  container.appendChild(tooltip);
+
+  // 透明な四角を一番上に重ねて、マウスの動きを受け取る
+  const hit = svgEl('rect', { x: m.left, y: m.top, width: w, height: h, class: 'chart-hit' }, svg);
+  hit.addEventListener('mousemove', e => {
+    const mx = e.clientX - svg.getBoundingClientRect().left;
+    const i = Math.max(0, Math.min(n - 1, Math.round(((mx - m.left) / w) * (n - 1))));  // 座標 → 何番目
+
+    cursor.setAttribute('x1', x(i));
+    cursor.setAttribute('x2', x(i));
+    cursor.classList.add('is-visible');
+
+    tooltip.innerHTML = `<div class="chart-tooltip-title">${labels[i]}</div>` +
+      series.map(s => {
+        const v = s.values[i];
+        const text = v === null ? '<span class="missing">欠測</span>' : `${v.toLocaleString()} ${unit}`;
+        return `<div><span class="swatch series-${s.slot}"></span>${s.name}: ${text}</div>`;
+      }).join('');
+    tooltip.hidden = false;
+
+    // ツールチップは縦線の右に出す。右端からはみ出すなら左に出す
+    // （位置はマウスに合わせて毎回変わるので、ここだけは CSS ではなく JavaScript で指定する）
+    const top = legend.offsetHeight + m.top + 4;
+    let left = x(i) + 12;
+    if (left + tooltip.offsetWidth > width) left = x(i) - 12 - tooltip.offsetWidth;
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  });
+  hit.addEventListener('mouseleave', () => {
+    cursor.classList.remove('is-visible');
+    tooltip.hidden = true;
+  });
 }
