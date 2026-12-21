@@ -10,9 +10,9 @@ import { drawLineChart } from '../js/chart-view.js';
 CONFIG.csvDir = '../' + CONFIG.csvDir;
 
 async function main() {
-  // 1台目のサーバの、1つ目の種類（受信量）のCSVを読む
-  const type = CONFIG.dataTypes[0];
-  const data = await loadCsv(CONFIG.servers[0], type.id);
+  // 1台目のサーバの、1台目のSWのCSVを読む
+  const server = CONFIG.servers[0];
+  const data = await loadCsv(server, server.switches[0]);
 
   // 直近20日分（1日2点 × 20 = 40点）だけにする
   const rows = data.rows.slice(-40);
@@ -27,7 +27,7 @@ async function main() {
     values: seriesOf(rows, i),
   }));
 
-  drawLineChart(document.getElementById('chart'), labels, series, type.unit);
+  drawLineChart(document.getElementById('chart'), labels, series, CONFIG.unit);
 }
 main();
 

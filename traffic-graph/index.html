@@ -19,7 +19,7 @@
 <!-- ① 絞り込み: サーバ・期間 -->
 <div class="card filters">
   <label>サーバ <select id="serverSelect"><!-- main.js が CONFIG.servers から選択肢を作る --></select></label>
-  <label>種類 <select id="typeSelect"><!-- main.js が CONFIG.dataTypes から選択肢を作る（受信量・送信量など） --></select></label>
+  <label>SW <select id="swSelect"><!-- main.js が、選んだサーバの switches から選択肢を作る --></select></label>
   <label>開始日 <input type="date" id="dateFrom"></label>
   <label>終了日 <input type="date" id="dateTo"></label>
   <button id="btnReload" title="CSVを読み直す（最新データの反映）">再読み込み</button>

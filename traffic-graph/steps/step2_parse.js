@@ -11,10 +11,10 @@ import { CONFIG } from '../js/config.js';
 CONFIG.csvDir = '../' + CONFIG.csvDir;
 
 async function main() {
-  // 1台目のサーバの、1つ目の種類（受信量）のCSVを読む
+  // 1台目のサーバの、1台目のSWのCSVを読む
   const server = CONFIG.servers[0];
-  const type = CONFIG.dataTypes[0];
-  const data = await loadCsv(server, type.id);
+  const sw = server.switches[0];
+  const data = await loadCsv(server, sw);
 
   // 何が返ってきたかを確認（F12 → Console に表示される）
   console.log('IF名:', data.interfaces);
@@ -26,7 +26,7 @@ async function main() {
     for (const v of row.values) if (v === null) missing++;
   }
   document.getElementById('status').textContent =
-    `${server.name}（${type.label}）: IF ${data.interfaces.length}本 / ${data.rows.length}時点 / 欠測 ${missing}個`;
+    `${server.name} / ${sw.name}: IF ${data.interfaces.length}本 / ${data.rows.length}時点 / 欠測 ${missing}個`;
 
   // 表にする（null は「欠測」と灰色で表示）
   const ifs = data.interfaces.slice(0, 8);

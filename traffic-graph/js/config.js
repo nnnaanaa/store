@@ -6,34 +6,58 @@
 
 export const CONFIG = {
   // CSVの置き場所（index.html から見た相対パス、または '/csvdata/' のような絶対パス）
-  //   フォルダ構成:  csvDir / <サーバ名> / <データの種類ごとのファイル>
-  //   例:            csv/server01/server01_rx.csv
+  //   フォルダ構成:  csvDir / <サーバ名> / <SWごとのCSV>
+  //   例:            csv/server01/server01_sw01.csv
   csvDir: 'csv/',
 
-  // データの種類。画面の「種類」プルダウンにこの順で出る
-  //   id    : 下の servers の files で使う名前（英数字）
-  //   label : 画面に出す名前
-  //   unit  : 値の単位（グラフ・ツールチップの表示だけ。値の変換はしない）
-  //   1枚のグラフには1つの種類だけを出す（単位の違う値を同じ縦軸に並べないため）
-  dataTypes: [
-    { id: 'rx',    label: '受信量',     unit: 'MB' },
-    { id: 'tx',    label: '送信量',     unit: 'MB' },
-    { id: 'rxerr', label: '受信エラー', unit: '件' },
-    { id: 'txerr', label: '送信エラー', unit: '件' },
-  ],
-
-  // サーバの一覧
-  //   name  : csvDir の中のフォルダ名。画面のサーバのプルダウンにもこの名前がそのまま出る
-  //   files : データの種類（id）→ そのフォルダの中のファイル名
-  //           サーバごとにファイル名が違ってよい。書いていない種類は「ファイルなし」と表示
-  //   サーバを増やすときは「フォルダを作ってCSVを置く」＋「ここに1台分足す」
+  // サーバとSW（スイッチ）の一覧。1つのSW = 1つのCSVファイル（列がそのSWのIF）
+  //   name     : csvDir の中のフォルダ名。画面のサーバのプルダウンにもこの名前がそのまま出る
+  //   switches : そのサーバのフォルダにあるSWの一覧
+  //     name : 画面のSWのプルダウンに出す名前
+  //     file : そのSWのCSVファイル名（サーバごとに違ってよい）
+  //   サーバやSWを増やすときは「フォルダ・CSVを置く」＋「ここに足す」
   //   （ブラウザからはサーバー上のフォルダの中身を一覧できないため、ここに書いておく）
   servers: [
-    { name: 'server01', files: { rx: 'server01_rx.csv', tx: 'server01_tx.csv', rxerr: 'server01_rxerr.csv', txerr: 'server01_txerr.csv' } },
-    { name: 'server02', files: { rx: 'server02_rx.csv', tx: 'server02_tx.csv', rxerr: 'server02_rxerr.csv', txerr: 'server02_txerr.csv' } },
-    { name: 'server03', files: { rx: 'server03_rx.csv', tx: 'server03_tx.csv', rxerr: 'server03_rxerr.csv', txerr: 'server03_txerr.csv' } },
-    { name: 'server04', files: { rx: 'server04_rx.csv', tx: 'server04_tx.csv', rxerr: 'server04_rxerr.csv', txerr: 'server04_txerr.csv' } },
+    {
+      name: 'server01',
+      switches: [
+        { name: 'SW01', file: 'server01_sw01.csv' },
+        { name: 'SW02', file: 'server01_sw02.csv' },
+        { name: 'SW03', file: 'server01_sw03.csv' },
+        { name: 'SW04', file: 'server01_sw04.csv' },
+      ],
+    },
+    {
+      name: 'server02',
+      switches: [
+        { name: 'SW01', file: 'server02_sw01.csv' },
+        { name: 'SW02', file: 'server02_sw02.csv' },
+        { name: 'SW03', file: 'server02_sw03.csv' },
+        { name: 'SW04', file: 'server02_sw04.csv' },
+      ],
+    },
+    {
+      name: 'server03',
+      switches: [
+        { name: 'SW01', file: 'server03_sw01.csv' },
+        { name: 'SW02', file: 'server03_sw02.csv' },
+        { name: 'SW03', file: 'server03_sw03.csv' },
+        { name: 'SW04', file: 'server03_sw04.csv' },
+      ],
+    },
+    {
+      name: 'server04',
+      switches: [
+        { name: 'SW01', file: 'server04_sw01.csv' },
+        { name: 'SW02', file: 'server04_sw02.csv' },
+        { name: 'SW03', file: 'server04_sw03.csv' },
+        { name: 'SW04', file: 'server04_sw04.csv' },
+      ],
+    },
   ],
+
+  // 値の単位（グラフ・ツールチップ・表の見出しに出す文字だけ。値の変換はしない）
+  unit: 'MB',
 
   // CSVの文字コード。Excel等で作られた日本語CSVなら 'shift_jis' のことが多い
   encoding: 'utf-8',

@@ -26,7 +26,7 @@ traffic-graph/
 ├─ css/style.css
 ├─ js/（config.js, csv.js, stats.js, chart-view.js, main.js）
 ├─ steps/          ← 学習用。本番で不要なら除いてよい
-└─ csv/            ← サンプルデータ（csv/server01/server01_rx.csv など）。本番では不要（動作確認用に残してもよい）
+└─ csv/            ← サンプルデータ（csv/server01/server01_sw01.csv など）。本番では不要（動作確認用に残してもよい）
 ```
 
 `tools/`（サンプルCSV作成スクリプト）と `README.md` / `DEPLOY.md` は持ち込まなくても動きます。
@@ -91,7 +91,7 @@ Tomcat は `webapps` に置かれたフォルダを自動で公開するため�
 
 ### 方法A: CSV を `webapps\traffic\csv\` に出力する（簡単）
 
-- CSVの出力先を `$base\webapps\traffic\csv\<サーバ名>\` にする（サーバごとにフォルダを分け、その中に種類ごとのCSVを置く）
+- CSVの出力先を `$base\webapps\traffic\csv\<サーバ名>\` にする（サーバごとにフォルダを分け、その中にSWごとのCSVを置く）
 - `js\config.js` の `csvDir: 'csv/'` はそのまま
 
 ### 方法B: CSV は今の場所のまま、Tomcat から見えるようにする（おすすめ）
@@ -104,7 +104,7 @@ Tomcat は `webapps` に置かれたフォルダを自動で公開するため�
 <Context docBase="D:\csv" />
 ```
 
-   `D:\csv` の中は `D:\csv\server01\server01_rx.csv` のように、サーバ名のフォルダに分けて置きます。
+   `D:\csv` の中は `D:\csv\server01\server01_sw01.csv` のように、サーバ名のフォルダに分けて置きます。
 
 2. `js\config.js` を変更
 
@@ -122,7 +122,7 @@ csvDir: '/csvdata/',
 Restart-Service Tomcat9
 ```
 
-5. ブラウザで CSV が直接開けるか確認: `http://localhost:ポート/csvdata/server01/server01_rx.csv`
+5. ブラウザで CSV が直接開けるか確認: `http://localhost:ポート/csvdata/server01/server01_sw01.csv`
 
 ---
 
@@ -132,8 +132,8 @@ Restart-Service Tomcat9
 
 | 項目 | 設定する内容 |
 |---|---|
-| `dataTypes` | データの種類（`id` / 画面の名前 `label` / 単位 `unit`）。「種類」プルダウンにこの順で出る |
-| `servers` | サーバごとに `name`（= CSVフォルダの中のフォルダ名）と `files`（種類の `id` → ファイル名。サーバごとに違ってよい） |
+| `servers` | サーバごとに `name`（= CSVフォルダの中のフォルダ名）と `switches`（SWの画面の名前 `name` と CSVファイル名 `file`。サーバごとに違ってよい） |
+| `unit` | 値の単位（表示のみ） |
 | `encoding` | CSVが Shift_JIS なら `'shift_jis'`（文字化けで判断） |
 | `timeColumn` | 日時の列番号（0始まり。1列目なら 0） |
 | `missingTokens` | 欠測を表す文字（`Nothing` 以外にもあれば追加） |
@@ -168,9 +168,9 @@ New-NetFirewallRule -DisplayName "Tomcat traffic-graph" -Direction Inbound -Prot
 
 `http://サーバー名:ポート/traffic/` を開き、次を確認します。
 
-- [ ] 画面上部に「server01（受信量）: IF 30本 / 表示 ○時点（全 ○時点、最新 ○○）」と表示される
+- [ ] 画面上部に「server01 / SW01: IF 30本 / 表示 ○時点（全 ○時点、最新 ○○）」と表示される
 - [ ] 「サーバ」のプルダウンで server01〜04 を選び、それぞれ表示が切り替わる
-- [ ] 「種類」のプルダウンで受信量・送信量・受信エラー・送信エラーを切り替えると、選んだIFはそのままで値と単位が変わる
+- [ ] 「SW」のプルダウンで SW01〜04 を切り替えると、そのSWのIFの一覧に変わる（サーバを変えるとSWの選択肢も変わる）
 - [ ] 「最新」の日時が、CSVの最終行の日時と一致している
 - [ ] IF一覧で、欠測の多いIFの「欠測」列に数が出ている
 - [ ] グラフにマウスを乗せると値が出る
@@ -184,7 +184,7 @@ New-NetFirewallRule -DisplayName "Tomcat traffic-graph" -Direction Inbound -Prot
 | 症状 | 原因と対処 |
 |---|---|
 | 「HTMLを直接開いているため…」 | ファイルをダブルクリックで開いている。`http://...` のURLで開く |
-| 「CSVを取得できません … HTTP 404」 | CSVの場所かファイル名が違う。`config.js` の `csvDir` / `servers` の `name`・`files` と、実際のURLをブラウザで直接開いて確認 |
+| 「CSVを取得できません … HTTP 404」 | CSVの場所かファイル名が違う。`config.js` の `csvDir` / `servers` の `name`・`switches` の `file` と、実際のURLをブラウザで直接開いて確認 |
 | 「CSVを取得できません … HTTP 403 / 500」 | 方法Bで、サービスアカウントにCSVフォルダの読み取り権限がない |
 | 日本語が文字化けする | `config.js` の `encoding` を `'shift_jis'` にする |
 | 「データ行がありません」 | 日時の列番号（`timeColumn`）か日時の書式が合っていない |
