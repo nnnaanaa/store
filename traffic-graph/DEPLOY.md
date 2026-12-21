@@ -175,6 +175,7 @@ New-NetFirewallRule -DisplayName "Tomcat traffic-graph" -Direction Inbound -Prot
 - [ ] IF一覧で、欠測の多いIFの「欠測」列に数が出ている
 - [ ] グラフにマウスを乗せると値が出る
 - [ ] 「IFを追加」の欄に IF名の一部を打つと候補が出て、「追加」でグラフに線が増える。札の × で外せる
+- [ ] 「大きく表示」でグラフが画面いっぱいになり、「元に戻す」や Esc で戻る
 
 ---
 

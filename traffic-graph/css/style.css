@@ -54,6 +54,22 @@ h2 small { color: var(--text-secondary); font-weight: 400; margin-left: 8px; }
 
 /* グラフ（js/chart-view.js が中身を作る） */
 .chart-box { position: relative; height: 360px; }
+
+/* 「大きく表示」ボタン。見出しの右端に置く */
+.chart-card h2 { display: flex; align-items: center; }
+.expand-btn { margin-left: auto; font: inherit; font-size: 13px; font-weight: 400; padding: 3px 10px; cursor: pointer; }
+
+/* 大きく表示中: グラフのカードを画面いっぱいに広げる
+   position: fixed + 上下左右 0 で、スクロール位置に関係なく画面全体を覆う
+   中を縦に並べ（flex）、グラフの枠（chart-box）に残りの高さを全部あげる */
+.chart-card.is-expanded {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100;
+  margin: 0; border-radius: 0; overflow: auto;
+  display: flex; flex-direction: column;
+}
+.chart-card.is-expanded .chart-box { flex: 1; height: auto; min-height: 300px; }
+/* 大きく表示中は後ろのページがスクロールしないようにする */
+body.has-expanded { overflow: hidden; }
 .chart-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; font-size: 12px; padding-bottom: 6px; }
 .chart-unit { color: var(--text-secondary); margin-right: auto; }
 .chart-svg { display: block; overflow: visible; }

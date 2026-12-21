@@ -273,6 +273,24 @@ $('ifSearch').addEventListener('keydown', e => {
   if (e.key === 'Enter') addInterfaceFromInput();
 });
 
+// 大きく表示 / 元に戻す
+//   class を付け外しして CSS で広げる → グラフの枠の大きさが変わるので描き直す
+//   （グラフは枠の幅・高さに合わせて描く作りなので、描き直すだけで大きくなる）
+function setExpanded(on) {
+  $('chartCard').classList.toggle('is-expanded', on);
+  document.body.classList.toggle('has-expanded', on);   // 後ろのページのスクロールを止める
+  $('btnExpand').textContent = on ? '元に戻す（Esc）' : '大きく表示';
+  $('btnExpand').setAttribute('aria-pressed', String(on));
+  render();
+}
+$('btnExpand').addEventListener('click', () => {
+  setExpanded(!$('chartCard').classList.contains('is-expanded'));
+});
+// Esc キーでも戻す
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('chartCard').classList.contains('is-expanded')) setExpanded(false);
+});
+
 // 全部外す
 $('btnClearIf').addEventListener('click', () => {
   state.selected.clear();
