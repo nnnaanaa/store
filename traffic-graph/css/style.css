@@ -1,4 +1,4 @@
-/* 色はここで一括管理する。JavaScript からも cssVar('--series-1') のように読む */
+/* 色はここで一括管理する（常に明るい配色。OS のダークモード設定には合わせない） */
 :root {
   color-scheme: light;
   --surface-0: #f6f6f6;      /* ページ背景 */
@@ -12,21 +12,6 @@
   /* グラフの線の色（8色）。見分けやすさを検証済みの並び順なので、順番は変えない */
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
   --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --surface-0: #111111;
-    --surface-1: #191919;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
-    --border: #333333;
-    --grid: #2a2a2a;
-    --missing: #6a6a6a;
-    --critical: #ef6c6c;
-    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
-    --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
-  }
 }
 
 * { box-sizing: border-box; }
