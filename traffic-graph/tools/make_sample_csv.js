@@ -3,10 +3,11 @@
 //
 // 作るCSVの形（横持ち）:
 //   日時,Gi1/0/1,Gi1/0/2,...,Gi1/0/30
-//   2026/10/01 09:00,1234,Nothing,...
-//   2026/10/01 21:00,...
+//   2026/10/01 09:00:23,1234,Nothing,...
+//   2026/10/01 21:00:51,...
 //
-// - 1日2回（09:00 と 21:00）の測定
+// - 1日2回（09:00 と 21:00 ごろ）の測定。時刻は秒まであり、ちょうど 00 秒ではない
+//   測定の開始が少しずれる想定で、サーバ・SW・日ごとに 08:59:20 〜 09:01:40 くらいの幅でばらつかせる
 // - サーバごとにフォルダを分け、その中にSW（スイッチ）ごとに1ファイル。1サーバにSWが4台
 //     csv/server01/server01_sw01.csv 〜 server01_sw04.csv
 //   ファイル名にサーバ名が入るので、サーバごとにファイル名が違う（js/config.js にサーバごとに書く）
@@ -20,7 +21,7 @@ const OUT_DIR = path.join(__dirname, '..', 'csv');
 const IF_COUNT = 30;
 const START = new Date(2026, 9, 1);   // 2026/10/01（月は0始まり）
 const END = new Date(2026, 11, 19);   // 2026/12/19
-const TIMES = ['09:00', '21:00'];
+const HOURS = [9, 21];                // 測定する時（09時ごろ・21時ごろ）
 
 const SW_COUNT = 4;                   // 1サーバあたりのSWの台数
 
@@ -48,15 +49,17 @@ for (let dev = 1; dev <= 4; dev++) {
     const lines = ['日時,' + ifNames.join(',')];
     for (let d = new Date(START); d <= END; d.setDate(d.getDate() + 1)) {
       const weekend = d.getDay() === 0 || d.getDay() === 6;
-      for (const t of TIMES) {
-        const cells = [`${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${t}`];
+      for (const hour of HOURS) {
+        // 予定の時刻から -40秒 〜 +100秒 ずらす（サーバ・SW・日・回ごとに違う）
+        const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, 0, Math.round(rand() * 140 - 40));
+        const cells = [`${t.getFullYear()}/${pad(t.getMonth() + 1)}/${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`];
         base.forEach((b, i) => {
           const r = rand();
           if (unused.has(i)) cells.push('Nothing');          // 未使用ポート
           else if (r < 0.03) cells.push('Nothing');           // たまに取れない
           else if (r < 0.04) cells.push('');                  // 空欄パターン
           else {
-            const day = t === '09:00' ? 0.6 : 1.0;            // 夜のほうが多い想定
+            const day = hour === 9 ? 0.6 : 1.0;              // 夜のほうが多い想定
             const wk = weekend ? 0.4 : 1.0;                   // 週末は少ない
             cells.push(String(Math.round(b * day * wk * (0.8 + rand() * 0.4))));
           }

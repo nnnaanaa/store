@@ -204,26 +204,42 @@ function buildServerSelect() {
 
 // ---------------------------------------------------------------------
 // グラフ
-//   SWごとにCSVが違うので、測定時刻が完全には揃っていないかもしれない。
-//   そこで、使うSWの期間内の時刻を全部集めて並べ（横軸）、
-//   各IFはその時刻の行があれば値、なければ null（欠測と同じく線が途切れる）にする
+//   実際の測定時刻は秒まであり、サーバ・SW・日ごとに少しずつずれる（09:00:23 と 08:59:41 など）。
+//   そのままでは別のSWの値が同じ横位置に並ばないので、時刻を「回」に丸めてから揃える。
+//   回 = 一番近い CONFIG.roundMinutes 分の区切り（60分なら 09:00:23 も 08:59:41 も 09:00 の回）
+//   使うSWの期間内の回を全部集めて並べ（横軸）、各IFはその回の行があれば値、
+//   なければ null（欠測と同じく線が途切れる）にする
 // ---------------------------------------------------------------------
+
+// 時刻 → 回（丸めた時刻のミリ秒）
+function roundTime(time) {
+  const unit = CONFIG.roundMinutes * 60 * 1000;      // 分 → ミリ秒
+  return Math.round(time.getTime() / unit) * unit;   // 一番近い区切りに丸める（四捨五入）
+}
+
+// 回 → X軸の文字（例: 10/01 09:00）
+function formatRound(ms) {
+  const d = new Date(ms);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 function renderChart() {
   const chosen = sortedSelected();
 
-  // ① 横軸: 使うSW（選択がなければ表示中のSW）の、期間内の時刻を重複なしで集めて時刻順に
+  // ① 横軸: 使うSW（選択がなければ表示中のSW）の、期間内の回を重複なしで集めて時刻順に
   const swNames = chosen.length > 0 ? chosen.map(s => s.sw) : [state.sw.name];
-  const labelByTime = new Map();                  // 時刻（ミリ秒）→ 表示用の文字
+  const roundSet = new Set();                     // Set … 同じ値を2回入れても1つだけ残る
   for (const name of swNames) {
-    for (const r of rowsInRange(state.data.get(name).rows)) labelByTime.set(r.time.getTime(), r.label);
+    for (const r of rowsInRange(state.data.get(name).rows)) roundSet.add(roundTime(r.time));
   }
-  const times = [...labelByTime.keys()].sort((a, b) => a - b);
+  const times = [...roundSet].sort((a, b) => a - b);
 
   // ② 線: 選択中のIFごとに、横軸の時刻に合わせて値を拾う
   const series = chosen.map(s => {
     const d = state.data.get(s.sw);
     const col = d.interfaces.indexOf(s.name);
-    const rowByTime = new Map(d.rows.map(r => [r.time.getTime(), r]));
+    const rowByTime = new Map(d.rows.map(r => [roundTime(r.time), r]));   // 回 → 行
     return {
       name: labelOf(s),
       slot: s.slot,   // 色の番号。実際の色は style.css の .series-1〜8
@@ -234,8 +250,8 @@ function renderChart() {
     };
   });
 
-  // X軸の文字: '2026/10/01 09:00' → '10/01 09:00'
-  const labels = times.map(t => labelByTime.get(t).slice(5));
+  // X軸の文字は回の時刻（秒は出さない）。実際の時刻は表の上の「最新」で見られる
+  const labels = times.map(formatRound);
 
   drawLineChart($('chart'), labels, series, CONFIG.unit);
   $('chartNote').textContent = `${series.length} / 最大${CONFIG.maxSeries}本`;

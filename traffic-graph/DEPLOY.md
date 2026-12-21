@@ -137,6 +137,7 @@ Restart-Service Tomcat9
 | `encoding` | CSVが Shift_JIS なら `'shift_jis'`（文字化けで判断） |
 | `timeColumn` | 日時の列番号（0始まり。1列目なら 0） |
 | `missingTokens` | 欠測を表す文字（`Nothing` 以外にもあれば追加） |
+| `roundMinutes` | 測定時刻を何分単位に丸めて「同じ回」とみなすか（既定 60。±30分未満のずれなら同じ回） |
 
 日時の書式が `2026/10/01 09:00` または `2026-10-01 09:00:00` 以外の場合は、`js\csv.js` の `parseTime()` の修正が必要です。
 
