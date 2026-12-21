@@ -5,7 +5,7 @@
 
 ## できること
 
-- 機器（4台）を選ぶ
+- サーバ（4台）を選ぶ。CSVは `csv/<サーバ名>/traffic.csv` から読む
 - IF（30本）を1本選ぶ
 - そのIFの直近60件（1日2回 × 30日）を折れ線グラフで表示
 - `Nothing`・空欄・数値でない値は欠測として扱い、グラフの線を途切れさせる
@@ -18,7 +18,7 @@ traffic-simple/
 ├─ style.css    見た目（線の色・太さもここ）
 ├─ app.js       処理のすべて（約100行）
 ├─ IMPLEMENTATION.md  コードなしの実装メモ（自分で書くとき用）
-└─ csv/         device1.csv 〜 device4.csv（サンプル）
+└─ csv/         server01/traffic.csv 〜 server04/traffic.csv（サンプル。サーバごとにフォルダ）
 ```
 
 HTML・CSS・JavaScript は完全に分けています。JavaScript が作るグラフの部品にも `style="..."` は付けず、`class` だけを付けて見た目は `style.css` で決めます。
@@ -43,7 +43,7 @@ HTML・CSS・JavaScript は完全に分けています。JavaScript が作るグ
 
 > 自分で一から書く場合は、[IMPLEMENTATION.md](IMPLEMENTATION.md)（コードなしの実装メモ）を見ながら書くのがおすすめです。
 
-1. **loadDevice()**: 機器のCSVを `fetch` で読み、1行目からIFの選択肢を作る
+1. **loadServer()**: 選んだサーバのCSV（`csv/サーバ名/traffic.csv`）を `fetch` で読み、1行目からIFの選択肢を作る
 2. **toNumber()**: セルの文字を数値にする。空欄・`Nothing` などは `null`（欠測）
 3. **draw()**: 選んだIFの列だけ取り出し、値 → 座標に変換して SVG の線を描く
    - `M` で筆を置き、`L` で線を引く。`null` で筆を上げるので、欠測の所で線が途切れる
@@ -81,8 +81,9 @@ HTMLをダブルクリック（`file://`）で開くと、CSVを読めず動き�
 
 | ファイル | 箇所 | 内容 |
 |---|---|---|
-| `index.html` | `<select id="device">` の `<option>` | 機器名とCSVファイル名 |
-| `app.js` | `CSV_DIR` | CSVの置き場所（例: `'/csvdata/'`） |
+| `index.html` | サーバの選択欄（`<select id="server">`）の `<option>` | サーバ名（= `csv/` の中のフォルダ名）。サーバを増やすときは1行足す |
+| `app.js` | `CSV_DIR` | CSVの置き場所（例: `'/csvdata/'`）。この中にサーバ名のフォルダを置く |
+| `app.js` | `CSV_FILE` | 各サーバのフォルダの中のCSVファイル名（既定 `traffic.csv`） |
 | `app.js` | `ENCODING` | 文字化けしたら `'shift_jis'` |
 | `app.js` | `SHOW` | 表示する件数 |
 

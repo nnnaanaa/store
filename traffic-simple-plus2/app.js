@@ -1,6 +1,6 @@
 // =====================================================================
 // IF通信量（シンプル＋2版）の処理
-//   機器を選ぶ → CSVを読む → IF・比較IF・期間を選ぶ → 集計とグラフを表示
+//   サーバを選ぶ → CSVを読む → IF・比較IF・期間を選ぶ → 集計とグラフを表示
 //
 // シンプル＋版からさらに足した機能:
 //   ⑤ 比較するIFを選ぶと、2本目の線を重ねる
@@ -10,13 +10,14 @@
 // =====================================================================
 
 // ===== 設定 =====
-const CSV_DIR  = 'csv/';     // CSVの置き場所
+const CSV_DIR  = 'csv/';        // CSVの置き場所。この中にサーバ名のフォルダがある
+const CSV_FILE = 'traffic.csv'; // サーバのフォルダの中のCSVのファイル名（読むのは csv/サーバ名/traffic.csv）
 const ENCODING = 'utf-8';    // Shift_JIS のCSVなら 'shift_jis'
 const PER_DAY  = 2;          // 1日の測定回数（期間 → 件数の計算に使う）
 const UNIT     = 'MB';       // 値の単位（表示用）
 
 // ===== 画面の部品（index.html の id で取り出す） =====
-const deviceSelect  = document.getElementById('device');
+const serverSelect  = document.getElementById('server');
 const ifaceSelect   = document.getElementById('iface');
 const compareSelect = document.getElementById('compare');
 const rangeSelect   = document.getElementById('range');
@@ -31,8 +32,8 @@ document.getElementById('unsupported').remove();
 let rows = [];             // CSVの2行目以降。rows[行][列] = セルの文字列
 let loadedAt = '';         // ⑧ 最後にCSVを読み込んだ時刻（表示用）
 
-// ===== 機器を選んだら（または再読み込み）: CSVを読んで、IFの選択肢を作る =====
-async function loadDevice() {
+// ===== サーバを選んだら（または再読み込み）: CSVを読んで、IFの選択肢を作る =====
+async function loadServer() {
   if (typeof TextDecoder === 'undefined') {
     msg.textContent = 'このブラウザは非対応です。Microsoft Edge（新しい版）または Google Chrome で開いてください。';
     return;
@@ -42,8 +43,11 @@ async function loadDevice() {
     return;
   }
   try {
-    const res = await fetch(CSV_DIR + deviceSelect.value, { cache: 'no-store' });  // 毎日更新されるのでキャッシュしない
-    if (!res.ok) throw new Error('CSVがありません: ' + deviceSelect.value + '（HTTP ' + res.status + '）');
+    // 読むファイルの場所を組み立てる（例: csv/server01/traffic.csv）
+    // encodeURIComponent … サーバ名に空白・日本語・記号が入っていても正しいURLにする
+    const url = CSV_DIR + encodeURIComponent(serverSelect.value) + '/' + CSV_FILE;
+    const res = await fetch(url, { cache: 'no-store' });  // 毎日更新されるのでキャッシュしない
+    if (!res.ok) throw new Error('CSVがありません: ' + url + '（HTTP ' + res.status + '）');
     const text = new TextDecoder(ENCODING).decode(await res.arrayBuffer());
 
     const lines = text.trim().split(/\r?\n/);       // 行に分ける
@@ -203,10 +207,10 @@ function draw() {
 }
 
 // ===== 起動 =====
-deviceSelect.addEventListener('change', loadDevice);
-reloadButton.addEventListener('click', loadDevice);   // ⑧ 選択はそのまま、CSVだけ読み直す
+serverSelect.addEventListener('change', loadServer);
+reloadButton.addEventListener('click', loadServer);   // ⑧ 選択はそのまま、CSVだけ読み直す
 ifaceSelect.addEventListener('change', draw);         // 以下はCSVを読み直さず、描き直すだけ
 compareSelect.addEventListener('change', draw);
 rangeSelect.addEventListener('change', draw);
 showAvgCheck.addEventListener('change', draw);
-loadDevice();
+loadServer();

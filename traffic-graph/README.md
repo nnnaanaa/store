@@ -1,11 +1,12 @@
-# 機器別 IF通信量グラフ（学習用サンプル）
+# サーバ別 IF通信量グラフ（学習用サンプル）
 
 Tomcat 9 に置くだけで動く、CSV → グラフ表示のサンプルです。
 **コードをコピペせず、理解しながら自分で組み立てる**ことを目的に、段階（STEP）ごとに分けてあります。
 
 ## 前提にしているCSV
 
-- 機器ごとに1ファイル（4台 → `device1.csv` 〜 `device4.csv`）
+- サーバごとにフォルダを分けて1ファイル: `csv/<サーバ名>/traffic.csv`（サンプルは server01〜server04 の4台）
+  - サーバ名の一覧は `js/config.js` の `servers` に書く（ブラウザからはサーバー上のフォルダの中身を一覧できないため）
 - **横持ち**: 1列目が日時、2列目以降がIF（インターフェース）。IFは30本を想定
 - **1行 = 1回の測定**。1日2回（サンプルでは 09:00 と 21:00）
 - 毎日、行が下に追記されていく
@@ -84,7 +85,7 @@ traffic/
 │  ├─ step1_fetch.html / step1_fetch.js
 │  ├─ step2_parse.html / step2_parse.js
 │  └─ step3_chart.html / step3_chart.js
-├─ csv/                サンプルCSV
+├─ csv/                サンプルCSV（server01/traffic.csv 〜 server04/traffic.csv）
 └─ tools/
    ├─ make_sample_csv.js   サンプルCSVの作成
    ├─ serve.ps1            お試し用の簡易Webサーバー（PowerShell）
@@ -116,7 +117,7 @@ CSVファイル ──fetch──▶ 文字列 ──parseWideCsv──▶ { int
 | 1 | `steps/step1_fetch.html` | ブラウザからサーバー上のCSVを読む（`fetch` / `async` / `await`） | `steps/step1_fetch.js` |
 | 2 | `steps/step2_parse.html` | 文字列 → 数値への変換、**欠測（Nothing）を null にする理由** | `steps/step2_parse.js` → `js/config.js` → `js/csv.js` |
 | 3 | `steps/step3_chart.html` | SVG で折れ線グラフを描く仕組み（値 → 座標の変換）、**欠測で線が途切れる**表示 | `steps/step3_chart.js` → `js/stats.js` → `js/chart-view.js` |
-| 完成 | `index.html` | 機器の切替・期間指定・IFの選択（最大8本）・集計表 | `js/main.js` |
+| 完成 | `index.html` | サーバの切替・期間指定・IFの選択（最大8本）・集計表 | `js/main.js` |
 
 ### 理解しておきたいポイント
 
@@ -161,7 +162,8 @@ Tomcat がないPCで試すときは [TRYOUT.md](TRYOUT.md)（PowerShell だけ�
 
 | 項目 | 確認すること |
 |---|---|
-| `devices` | 機器名とCSVファイル名 |
+| `servers` | サーバ名の一覧（= `csv/` の中のフォルダ名） |
+| `csvFile` | 各フォルダの中のCSVファイル名（既定 `traffic.csv`） |
 | `encoding` | 文字化けしたら `'shift_jis'` |
 | `timeColumn` | 日時が何列目か（0始まり） |
 | `missingTokens` | 欠測を表す文字（`Nothing` 以外にもあれば追加） |

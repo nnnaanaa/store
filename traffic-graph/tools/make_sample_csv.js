@@ -7,7 +7,7 @@
 //   2026/10/01 21:00,...
 //
 // - 1日2回（09:00 と 21:00）の測定
-// - 機器ごとに1ファイル（device1.csv 〜 device4.csv）
+// - サーバごとにフォルダを分けて1ファイル（csv/server01/traffic.csv 〜 csv/server04/traffic.csv）
 // - ところどころ "Nothing" や空欄を混ぜて、欠測の扱いを試せるようにする
 
 const fs = require('fs');
@@ -56,6 +56,8 @@ for (let dev = 1; dev <= 4; dev++) {
     }
   }
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUT_DIR, `device${dev}.csv`), lines.join('\r\n') + '\r\n');
-  console.log(`device${dev}.csv: ${lines.length - 1} 行`);
+  const dir = path.join(OUT_DIR, `server${pad(dev)}`);   // csv/server01 など
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'traffic.csv'), lines.join('\r\n') + '\r\n');
+  console.log(`server${pad(dev)}/traffic.csv: ${lines.length - 1} 行`);
 }

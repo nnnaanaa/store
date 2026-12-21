@@ -44,17 +44,10 @@ h2 small { color: var(--text-secondary); font-weight: 400; margin-left: 8px; }
   padding: 14px 16px; margin-bottom: 16px;
 }
 
-/* フィルター（機器・期間）を横一列に並べる */
+/* フィルター（サーバ・期間）を横一列に並べる */
 .filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 .filters label { color: var(--text-secondary); display: inline-flex; gap: 6px; align-items: center; }
 .filters select, .filters input, .filters button { font: inherit; padding: 4px 8px; }
-
-.device-tabs { display: inline-flex; gap: 4px; }
-.device-tabs button {
-  border: 1px solid var(--border); background: var(--surface-0); color: var(--text-primary);
-  border-radius: 6px; padding: 5px 14px; cursor: pointer;
-}
-.device-tabs button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); }
 
 #status { color: var(--text-secondary); margin: 0 0 12px; min-height: 1.4em; }
 #status.error { color: var(--critical); }

@@ -118,9 +118,11 @@ export function parseWideCsv(text) {
 }
 
 // ---------------------------------------------------------------------
-// 6. 機器1台分を読み込む（画面側からはこれだけ呼べばよい）
+// 6. サーバ1台分を読み込む（画面側からはこれだけ呼べばよい）
+//   読むファイル: csvDir / サーバ名 / csvFile
+//   encodeURIComponent … サーバ名に空白・日本語・記号が入っていても正しいURLにする
 // ---------------------------------------------------------------------
-export async function loadDevice(device) {
-  const text = await fetchCsvText(device.file);
+export async function loadServer(serverName) {
+  const text = await fetchCsvText(encodeURIComponent(serverName) + '/' + CONFIG.csvFile);
   return parseWideCsv(text);
 }

@@ -1,15 +1,16 @@
 // =====================================================================
 // IF通信量（シンプル版）の処理
-//   機器を選ぶ → CSVを読む → IFを選ぶ → 折れ線グラフを描く
+//   サーバを選ぶ → CSVを読む → IFを選ぶ → 折れ線グラフを描く
 // =====================================================================
 
 // ===== 設定 =====
-const CSV_DIR  = 'csv/';     // CSVの置き場所
+const CSV_DIR  = 'csv/';        // CSVの置き場所。この中にサーバ名のフォルダがある
+const CSV_FILE = 'traffic.csv'; // サーバのフォルダの中のCSVのファイル名（読むのは csv/サーバ名/traffic.csv）
 const ENCODING = 'utf-8';    // Shift_JIS のCSVなら 'shift_jis'
 const SHOW     = 60;         // グラフに出す件数（最新から。1日2回なので60件 = 30日）
 
 // ===== 画面の部品（index.html の id で取り出す） =====
-const deviceSelect = document.getElementById('device');
+const serverSelect = document.getElementById('server');
 const ifaceSelect  = document.getElementById('iface');
 const msg          = document.getElementById('msg');
 const chart        = document.getElementById('chart');
@@ -19,8 +20,8 @@ document.getElementById('unsupported').remove();
 
 let rows = [];             // CSVの2行目以降。rows[行][列] = セルの文字列
 
-// ===== 機器を選んだら: CSVを読んで、IFの選択肢を作る =====
-async function loadDevice() {
+// ===== サーバを選んだら: CSVを読んで、IFの選択肢を作る =====
+async function loadServer() {
   if (typeof TextDecoder === 'undefined') {
     // 旧 Edge（EdgeHTML 18 以前）など。CSVを文字に変換する機能がない
     msg.textContent = 'このブラウザは非対応です。Microsoft Edge（新しい版）または Google Chrome で開いてください。';
@@ -31,8 +32,11 @@ async function loadDevice() {
     return;
   }
   try {
-    const res = await fetch(CSV_DIR + deviceSelect.value, { cache: 'no-store' });  // 毎日更新されるのでキャッシュしない
-    if (!res.ok) throw new Error('CSVがありません: ' + deviceSelect.value + '（HTTP ' + res.status + '）');
+    // 読むファイルの場所を組み立てる（例: csv/server01/traffic.csv）
+    // encodeURIComponent … サーバ名に空白・日本語・記号が入っていても正しいURLにする
+    const url = CSV_DIR + encodeURIComponent(serverSelect.value) + '/' + CSV_FILE;
+    const res = await fetch(url, { cache: 'no-store' });  // 毎日更新されるのでキャッシュしない
+    if (!res.ok) throw new Error('CSVがありません: ' + url + '（HTTP ' + res.status + '）');
     const text = new TextDecoder(ENCODING).decode(await res.arrayBuffer());
 
     const lines = text.trim().split(/\r?\n/);       // 行に分ける
@@ -93,6 +97,6 @@ function draw() {
 }
 
 // ===== 起動 =====
-deviceSelect.addEventListener('change', loadDevice);
+serverSelect.addEventListener('change', loadServer);
 ifaceSelect.addEventListener('change', draw);
-loadDevice();
+loadServer();

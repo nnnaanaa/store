@@ -6,17 +6,21 @@
 
 export const CONFIG = {
   // CSVの置き場所（index.html から見た相対パス、または '/csvdata/' のような絶対パス）
+  //   フォルダ構成:  csvDir / <サーバ名> / csvFile
+  //   例:            csv/server01/traffic.csv
   csvDir: 'csv/',
 
-  // 機器の一覧。1機器 = 1 CSVファイル
-  //   id    : プログラム内で使う識別子（英数字）
-  //   label : 画面に出す名前
-  //   file  : csvDir の中のファイル名
-  devices: [
-    { id: 'device1', label: '機器1', file: 'device1.csv' },
-    { id: 'device2', label: '機器2', file: 'device2.csv' },
-    { id: 'device3', label: '機器3', file: 'device3.csv' },
-    { id: 'device4', label: '機器4', file: 'device4.csv' },
+  // サーバのフォルダの中にあるCSVのファイル名（どのサーバでも同じ名前にする）
+  csvFile: 'traffic.csv',
+
+  // サーバ名の一覧 = csvDir の中のフォルダ名。画面のプルダウンにもこの名前がそのまま出る
+  //   サーバを増やすときは「フォルダを作ってCSVを置く」＋「ここに1行足す」
+  //   （ブラウザからはサーバー上のフォルダの中身を一覧できないため、ここに書いておく）
+  servers: [
+    'server01',
+    'server02',
+    'server03',
+    'server04',
   ],
 
   // CSVの文字コード。Excel等で作られた日本語CSVなら 'shift_jis' のことが多い

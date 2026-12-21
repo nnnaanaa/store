@@ -2,7 +2,7 @@
 // 画面の制御（完成版 index.html 用）
 //
 // 処理の流れ:
-//   起動 → 機器ボタンを作る → 機器1を読み込む → 期間・初期IFを決める → render()
+//   起動 → サーバのプルダウンを作る → 先頭のサーバを読み込む → 期間・初期IFを決める → render()
 //   ボタン・日付・チェックボックスが変わる → 状態(state)を書き換える → render()
 //
 // 「状態を書き換えて render() で全部描き直す」という形にしておくと、
@@ -10,7 +10,7 @@
 // =====================================================================
 
 import { CONFIG } from './config.js';
-import { loadDevice } from './csv.js';
+import { loadServer } from './csv.js';
 import { summarize, seriesOf } from './stats.js';
 import { drawLineChart } from './chart-view.js';
 
@@ -20,8 +20,8 @@ const $ = id => document.getElementById(id);
 // 画面の状態（ここを見れば今何が表示されているか分かる）
 // ---------------------------------------------------------------------
 const state = {
-  device: null,          // 表示中の機器（CONFIG.devices の1つ）
-  data: null,            // loadDevice() の結果 { interfaces, rows }
+  server: '',            // 表示中のサーバ名（CONFIG.servers の1つ）
+  data: null,            // loadServer() の結果 { interfaces, rows }
   from: '',              // 期間（'YYYY-MM-DD'）
   to: '',
   // 選択中のIF: IF番号 → 色番号(1〜8)
@@ -59,15 +59,15 @@ function freeColorSlot() {
 }
 
 // ---------------------------------------------------------------------
-// 機器を切り替える（CSVを読み込む）
+// サーバを切り替える（CSVを読み込む）
 // ---------------------------------------------------------------------
-async function selectDevice(device, { keepRange = false } = {}) {
-  state.device = device;
-  setStatus(`${device.label} を読み込み中…`);
-  renderDeviceTabs();
+async function selectServer(server, { keepRange = false } = {}) {
+  state.server = server;
+  $('serverSelect').value = server;
+  setStatus(`${server} を読み込み中…`);
 
   try {
-    state.data = await loadDevice(device);
+    state.data = await loadServer(server);
   } catch (e) {
     state.data = null;
     setStatus(e.message, true);
@@ -76,7 +76,7 @@ async function selectDevice(device, { keepRange = false } = {}) {
 
   const rows = state.data.rows;
   if (rows.length === 0) {
-    setStatus(`${device.label}: データ行がありません（日時の形式や CONFIG.timeColumn を確認）`, true);
+    setStatus(`${server}: データ行がありません（日時の形式や CONFIG.timeColumn を確認）`, true);
     return;
   }
 
@@ -96,7 +96,7 @@ async function selectDevice(device, { keepRange = false } = {}) {
   $('dateFrom').value = state.from;
   $('dateTo').value = state.to;
 
-  // 機器が変わったらIFの選択もやり直す（「再読み込み」のときは選択を残す）
+  // サーバが変わったらIFの選択もやり直す（「再読み込み」のときは選択を残す）
   if (!keepRange) pickDefaultInterfaces();
 
   render();
@@ -124,20 +124,15 @@ function render() {
   renderChart(rows);
   renderTable(rows);
 
-  setStatus(`${state.device.label}: IF ${state.data.interfaces.length}本 / ` +
+  setStatus(`${state.server}: IF ${state.data.interfaces.length}本 / ` +
             `表示 ${rows.length}時点（全 ${state.data.rows.length}時点、最新 ${state.data.rows[state.data.rows.length - 1].label}）`);
 }
 
-function renderDeviceTabs() {
-  const box = $('deviceTabs');
-  box.innerHTML = '';
-  for (const dev of CONFIG.devices) {
-    const btn = document.createElement('button');
-    btn.textContent = dev.label;
-    btn.setAttribute('aria-pressed', String(dev === state.device));
-    btn.addEventListener('click', () => selectDevice(dev));
-    box.appendChild(btn);
-  }
+// サーバのプルダウンを作る（起動時に1回だけ）
+//   new Option(表示, 値) を使うので、サーバ名に記号が入っていても崩れない
+function buildServerSelect() {
+  const sel = $('serverSelect');
+  for (const name of CONFIG.servers) sel.add(new Option(name, name));
 }
 
 function renderChart(rows) {
@@ -189,7 +184,8 @@ function setStatus(msg, isError = false) {
 // ---------------------------------------------------------------------
 $('dateFrom').addEventListener('change', e => { state.from = e.target.value; render(); });
 $('dateTo').addEventListener('change', e => { state.to = e.target.value; render(); });
-$('btnReload').addEventListener('click', () => selectDevice(state.device, { keepRange: true }));
+$('serverSelect').addEventListener('change', e => selectServer(e.target.value));
+$('btnReload').addEventListener('click', () => selectServer(state.server, { keepRange: true }));
 
 // 表のチェックボックスは描き直すたびに作り直されるので、
 // 1つずつではなく親の table でまとめて受け取る（イベント委譲）
@@ -217,5 +213,6 @@ if (typeof TextDecoder === 'undefined') {
 } else if (location.protocol === 'file:') {
   setStatus('HTMLを直接開いているためCSVを読めません。Tomcat経由（http://サーバー:ポート/...）で開いてください', true);
 } else {
-  selectDevice(CONFIG.devices[0]);
+  buildServerSelect();
+  selectServer(CONFIG.servers[0]);
 }

@@ -57,8 +57,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\serve.ps1 -Port 8001
 
 ## 自分のCSVで試す
 
-- `csv\` フォルダの中身を自分のCSVに置き換える（またはファイルを追加する）
-- `js\config.js` の `devices` のファイル名・`encoding` などを合わせる
+- `csv\` フォルダの中に、サーバ名のフォルダを作って自分のCSVを置く（例: `csv\myserver\traffic.csv`）
+- `js\config.js` の `servers` にそのフォルダ名を足し、`csvFile`・`encoding` などを合わせる
 - ブラウザで再読み込み（このサーバーはキャッシュさせないので、F5 で最新になります）
 
 CSVを別の場所に置いたまま試したいときは、そのフォルダを丸ごと公開フォルダの中にコピーして `csvDir` を合わせるのが簡単です。

@@ -3,7 +3,7 @@
 //   解析の処理は js/csv.js にまとめてあり、完成版でも同じものを使う
 // =====================================================================
 
-import { loadDevice } from '../js/csv.js';
+import { loadServer } from '../js/csv.js';
 import { CONFIG } from '../js/config.js';
 
 // js/csv.js は index.html（1つ上の階層）から使う前提なので、
@@ -11,8 +11,8 @@ import { CONFIG } from '../js/config.js';
 CONFIG.csvDir = '../' + CONFIG.csvDir;
 
 async function main() {
-  const device = CONFIG.devices[0];
-  const data = await loadDevice(device);
+  const server = CONFIG.servers[0];
+  const data = await loadServer(server);
 
   // 何が返ってきたかを確認（F12 → Console に表示される）
   console.log('IF名:', data.interfaces);
@@ -24,7 +24,7 @@ async function main() {
     for (const v of row.values) if (v === null) missing++;
   }
   document.getElementById('status').textContent =
-    `${device.label}: IF ${data.interfaces.length}本 / ${data.rows.length}時点 / 欠測 ${missing}個`;
+    `${server}: IF ${data.interfaces.length}本 / ${data.rows.length}時点 / 欠測 ${missing}個`;
 
   // 表にする（null は「欠測」と灰色で表示）
   const ifs = data.interfaces.slice(0, 8);
