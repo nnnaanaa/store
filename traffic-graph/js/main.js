@@ -2,8 +2,12 @@
 // 画面の制御（完成版 index.html 用）
 //
 // 処理の流れ:
-//   起動 → サーバのプルダウンを作る → 先頭のサーバを読み込む → 期間・初期IFを決める → render()
-//   サーバ・日付・IFの追加/削除 → 状態(state)を書き換える → render()
+//   起動 → サーバのプルダウンを作る → 先頭のサーバの先頭のSWを読み込む → 期間を決める → render()
+//   サーバ・SW・日付・IFの追加/削除 → 状態(state)を書き換える → render()
+//
+// 別のSWのIFも1枚のグラフに並べられる:
+//   SWのプルダウンは「今どのSWのIFを一覧・追加するか」を選ぶもの。
+//   選んだIFは「SW名 ＋ IF名」の組で覚えるので、SWを切り替えてもグラフに残る。
 //
 // 「状態を書き換えて render() で全部描き直す」という形にしておくと、
 // どこを変えても画面がずれないので、仕組みを追いやすい。
@@ -20,16 +24,21 @@ const $ = id => document.getElementById(id);
 // 画面の状態（ここを見れば今何が表示されているか分かる）
 // ---------------------------------------------------------------------
 const state = {
-  server: null,          // 表示中のサーバ（CONFIG.servers の1つ: { name, files }）
-  sw: null,              // 表示中のSW（state.server.switches の1つ: { name, file }）
-  data: null,            // loadCsv() の結果 { interfaces, rows }
+  server: null,          // 表示中のサーバ（CONFIG.servers の1つ: { name, switches }）
+  sw: null,              // 表とIFの候補に使っているSW（state.server.switches の1つ: { name, file }）
+  // 読み込んだCSV: SW名 → loadCsv() の結果 { interfaces, rows }
+  //   一度読んだSWは覚えておき、SWを行き来しても読み直さない（再読み込みボタンで読み直す）
+  data: new Map(),
   from: '',              // 期間（'YYYY-MM-DD'）
   to: '',
-  // 選択中のIF: IF番号 → 色番号(1〜8)
-  //   色を「選んだ順」ではなく「IFに固定」で持つことで、
-  //   他のIFを外しても残ったIFの色が変わらないようにしている
-  selected: new Map(),
+  // 選択中のIF: { sw: SW名, name: IF名, slot: 色番号(1〜8) } の配列
+  //   ・SW名とIF名の組で持つ … 別のSWの同じ名前のIF（SW01 の Gi1/0/1 と SW02 の Gi1/0/1）を区別できる
+  //   ・色を「選んだ順」ではなく「IFに固定」で持つ … 他のIFを外しても残ったIFの色が変わらない
+  selected: [],
 };
+
+// 表示中のSWのデータ
+const currentData = () => state.data.get(state.sw.name);
 
 // ---------------------------------------------------------------------
 // 日付の小道具
@@ -41,18 +50,23 @@ function toYmd(date) {
 }
 
 // 期間内の行だけを返す
-function rowsInRange() {
-  return state.data.rows.filter(r => {
+function rowsInRange(rows) {
+  return rows.filter(r => {
     const d = toYmd(r.time);
     return d >= state.from && d <= state.to;   // 'YYYY-MM-DD' は文字列のまま大小比較できる
   });
 }
 
 // ---------------------------------------------------------------------
-// 色の割り当て: 使われていない一番小さい色番号を返す（全部使用中なら null）
+// 選択の小道具
 // ---------------------------------------------------------------------
+const findSelected = (sw, name) => state.selected.find(s => s.sw === sw && s.name === name);
+const sortedSelected = () => state.selected.slice().sort((a, b) => a.slot - b.slot);
+const labelOf = s => `${s.sw} ${s.name}`;       // 画面に出す名前（例: SW01 Gi1/0/4）
+
+// 色の割り当て: 使われていない一番小さい色番号を返す（全部使用中なら null）
 function freeColorSlot() {
-  const used = new Set(state.selected.values());
+  const used = new Set(state.selected.map(s => s.slot));
   for (let slot = 1; slot <= CONFIG.maxSeries; slot++) {
     if (!used.has(slot)) return slot;
   }
@@ -60,72 +74,104 @@ function freeColorSlot() {
 }
 
 // ---------------------------------------------------------------------
-// 操作ごとの入口。どれも「状態を変える → loadCurrent() で読み直す」
+// CSVの読み込み
+//   names に挙げたSWのうち、まだ読んでいないもの（force なら全部）を読む
+//   失敗したSWは { sw, message } の一覧で返す（全部成功なら空の配列）
 // ---------------------------------------------------------------------
-// サーバを切り替える: SWのプルダウンをそのサーバのSWで作り直し、先頭のSWを読む。期間とIFの選択はやり直す
-function selectServer(name) {
+async function ensureLoaded(names, force) {
+  const errors = [];
+  for (const name of names) {
+    if (!force && state.data.has(name)) continue;
+    const sw = state.server.switches.find(x => x.name === name);
+    try {
+      state.data.set(name, await loadCsv(state.server, sw));
+    } catch (e) {
+      state.data.delete(name);
+      errors.push({ sw: name, message: e.message });
+    }
+  }
+  return errors;
+}
+
+// ---------------------------------------------------------------------
+// 操作ごとの入口
+// ---------------------------------------------------------------------
+// サーバを切り替える: SWのプルダウンをそのサーバのSWで作り直し、先頭のSWを読む。
+//   読み込み済みのデータ・期間・IFの選択はやり直す（別のサーバのデータは並べない）
+async function selectServer(name) {
   state.server = CONFIG.servers.find(s => s.name === name);
   const swSel = $('swSelect');
   swSel.length = 0;                               // 前のサーバのSWを消す
   for (const sw of state.server.switches) swSel.add(new Option(sw.name, sw.name));
   state.sw = state.server.switches[0];
-  loadCurrent({ keepRange: false, keepSelection: false });
-}
-// SWを切り替える: 期間は残す。IFの選択はやり直す
-//   （別のSWの Gi1/0/1 は、名前が同じでも別のポートなので引き継がない）
-function selectSwitch(name) {
-  state.sw = state.server.switches.find(sw => sw.name === name);
-  loadCurrent({ keepRange: true, keepSelection: false });
-}
-// 再読み込み: 何も変えずに読み直す
-function reload() {
-  loadCurrent({ keepRange: true, keepSelection: true });
+  state.data = new Map();
+  state.selected = [];
+  state.from = state.to = '';
+  await showCurrentSwitch();
 }
 
-// ---------------------------------------------------------------------
-// 今のサーバ・SWのCSVを読み込んで描く
-//   keepRange     : 期間を残すか（false なら最新から CONFIG.defaultDays 日分）
-//   keepSelection : 選んでいたIFを残すか。残すときは「IF名」で探し直す
-//                   （CSVの列の並びが変わっていても、同じ名前のIFを選び直せる。色もそのまま）
-// ---------------------------------------------------------------------
-async function loadCurrent({ keepRange, keepSelection }) {
-  const where = `${state.server.name} / ${state.sw.name}`;   // 表示用（例: server01 / SW01）
+// SWを切り替える: 表とIFの候補がそのSWのものになる。期間とグラフの選択はそのまま
+async function selectSwitch(name) {
+  state.sw = state.server.switches.find(sw => sw.name === name);
+  await showCurrentSwitch();
+}
+
+// 再読み込み: 表示中のSWと、グラフに出ているIFのSWを全部読み直す。選択と期間はそのまま
+async function reload() {
+  const names = [state.sw.name];
+  for (const s of state.selected) if (names.indexOf(s.sw) < 0) names.push(s.sw);
+  setStatus('読み込み中…');
+  const errors = await ensureLoaded(names, true);
+  if (errors.some(e => e.sw === state.sw.name)) return showLoadError(errors);
+
+  // 読み直したCSVから消えたIF・読めなかったSWのIFは、選択から外す
+  const before = state.selected.length;
+  state.selected = state.selected.filter(s => {
+    const d = state.data.get(s.sw);
+    return d && d.interfaces.indexOf(s.name) >= 0;
+  });
+  const lost = before - state.selected.length;
+  setPickMsg(lost > 0 ? `読み込めなかった・見つからなかったIFが${lost}本あったため、外しました` : '', lost > 0);
+  applyDateRange();
+  render();
+  if (errors.length > 0) setStatus(errors.map(e => e.message).join(' / '), true);
+}
+
+// 表示中のSWを（まだなら）読み込んで描く
+async function showCurrentSwitch() {
   $('serverSelect').value = state.server.name;
   $('swSelect').value = state.sw.name;
   setPickMsg('');
-  setStatus(`${where} を読み込み中…`);
+  setStatus(`${state.server.name} / ${state.sw.name} を読み込み中…`);
 
-  // 読み込む前に、選んでいたIFを「名前 → 色番号」で覚えておく
-  const keep = [];
-  if (keepSelection && state.data) {
-    for (const [i, slot] of state.selected) keep.push({ name: state.data.interfaces[i], slot });
-  }
-
-  try {
-    state.data = await loadCsv(state.server, state.sw);
-  } catch (e) {
-    state.data = null;
-    $('chart').innerHTML = '';                    // 前のグラフ・表が残って紛らわしくならないよう消す
-    $('ifTable').innerHTML = '';
-    $('ifChips').textContent = '';
-    setStatus(e.message, true);
+  const errors = await ensureLoaded([state.sw.name], false);
+  if (errors.length > 0) return showLoadError(errors);
+  if (currentData().rows.length === 0) {
+    setStatus(`${state.server.name} / ${state.sw.name}: データ行がありません（日時の形式や CONFIG.timeColumn を確認）`, true);
     return;
   }
+  applyDateRange();
+  render();
+}
 
-  const rows = state.data.rows;
-  if (rows.length === 0) {
-    setStatus(`${where}: データ行がありません（日時の形式や CONFIG.timeColumn を確認）`, true);
-    return;
-  }
+// 表示中のSWが読めなかったとき: 前のグラフ・表が残って紛らわしくならないよう消してから知らせる
+function showLoadError(errors) {
+  $('chart').innerHTML = '';
+  $('ifTable').innerHTML = '';
+  $('ifChips').textContent = '';
+  setStatus(errors.map(e => e.message).join(' / '), true);
+}
 
-  // 日付入力の選べる範囲 = データがある範囲
+// 日付入力の範囲と値を決める（表示中のSWのデータに合わせる）
+function applyDateRange() {
+  const rows = currentData().rows;
   const first = toYmd(rows[0].time);
   const last = toYmd(rows[rows.length - 1].time);
   $('dateFrom').min = $('dateTo').min = first;
   $('dateFrom').max = $('dateTo').max = last;
 
-  // 期間の初期値: 最新から CONFIG.defaultDays 日分
-  if (!keepRange || !state.from) {
+  // 期間がまだ決まっていなければ: 最新から CONFIG.defaultDays 日分
+  if (!state.from) {
     const start = new Date(rows[rows.length - 1].time);
     start.setDate(start.getDate() - (CONFIG.defaultDays - 1));
     state.from = toYmd(start) < first ? first : toYmd(start);
@@ -133,48 +179,21 @@ async function loadCurrent({ keepRange, keepSelection }) {
   }
   $('dateFrom').value = state.from;
   $('dateTo').value = state.to;
-
-  if (keepSelection) {
-    // 覚えておいた名前のIFを、新しく読んだデータの中から探して選び直す（なければ外れる）
-    state.selected.clear();
-    for (const k of keep) {
-      const i = state.data.interfaces.indexOf(k.name);
-      if (i >= 0) state.selected.set(i, k.slot);
-    }
-    const lost = keep.length - state.selected.size;
-    if (lost > 0) setPickMsg(`このファイルにないIFが${lost}本あったため、外しました`, true);
-  } else {
-    pickDefaultInterfaces();
-  }
-
-  render();
-}
-
-// 初期表示のIF: 期間内の平均が大きい順に CONFIG.defaultSeries 本（0 なら何も選ばない）
-function pickDefaultInterfaces() {
-  const rows = rowsInRange();
-  const ranking = state.data.interfaces
-    .map((name, i) => ({ i, avg: summarize(seriesOf(rows, i)).avg }))
-    .filter(x => x.avg !== null)              // 全部欠測のIF（未使用ポート）は除く
-    .sort((a, b) => b.avg - a.avg)
-    .slice(0, CONFIG.defaultSeries);
-
-  state.selected.clear();
-  ranking.forEach((x, n) => state.selected.set(x.i, n + 1));
 }
 
 // ---------------------------------------------------------------------
 // 描画（状態 → 画面）
 // ---------------------------------------------------------------------
 function render() {
-  if (!state.data) return;
-  const rows = rowsInRange();
-  renderChart(rows);
+  if (!currentData()) return;
+  renderChart();
   renderPicker();
+  const rows = rowsInRange(currentData().rows);
   renderTable(rows);
 
-  setStatus(`${state.server.name} / ${state.sw.name}: IF ${state.data.interfaces.length}本 / ` +
-            `表示 ${rows.length}時点（全 ${state.data.rows.length}時点、最新 ${state.data.rows[state.data.rows.length - 1].label}）`);
+  const all = currentData().rows;
+  setStatus(`${state.server.name} / ${state.sw.name}: IF ${currentData().interfaces.length}本 / ` +
+            `表示 ${rows.length}時点（全 ${all.length}時点、最新 ${all[all.length - 1].label}）`);
 }
 
 // サーバのプルダウンを作る（起動時に1回だけ。SWのほうはサーバを選ぶたびに selectServer で作る）
@@ -183,18 +202,40 @@ function buildServerSelect() {
   for (const s of CONFIG.servers) $('serverSelect').add(new Option(s.name, s.name));
 }
 
-function renderChart(rows) {
-  // 選択中のIFを色番号順に並べて、グラフ用のデータにする
-  const series = [...state.selected.entries()]
-    .sort((a, b) => a[1] - b[1])
-    .map(([i, slot]) => ({
-      name: state.data.interfaces[i],
-      slot,   // 色の番号。実際の色は style.css の .series-1〜8
-      values: seriesOf(rows, i),
-    }));
+// ---------------------------------------------------------------------
+// グラフ
+//   SWごとにCSVが違うので、測定時刻が完全には揃っていないかもしれない。
+//   そこで、使うSWの期間内の時刻を全部集めて並べ（横軸）、
+//   各IFはその時刻の行があれば値、なければ null（欠測と同じく線が途切れる）にする
+// ---------------------------------------------------------------------
+function renderChart() {
+  const chosen = sortedSelected();
+
+  // ① 横軸: 使うSW（選択がなければ表示中のSW）の、期間内の時刻を重複なしで集めて時刻順に
+  const swNames = chosen.length > 0 ? chosen.map(s => s.sw) : [state.sw.name];
+  const labelByTime = new Map();                  // 時刻（ミリ秒）→ 表示用の文字
+  for (const name of swNames) {
+    for (const r of rowsInRange(state.data.get(name).rows)) labelByTime.set(r.time.getTime(), r.label);
+  }
+  const times = [...labelByTime.keys()].sort((a, b) => a - b);
+
+  // ② 線: 選択中のIFごとに、横軸の時刻に合わせて値を拾う
+  const series = chosen.map(s => {
+    const d = state.data.get(s.sw);
+    const col = d.interfaces.indexOf(s.name);
+    const rowByTime = new Map(d.rows.map(r => [r.time.getTime(), r]));
+    return {
+      name: labelOf(s),
+      slot: s.slot,   // 色の番号。実際の色は style.css の .series-1〜8
+      values: times.map(t => {
+        const row = rowByTime.get(t);
+        return row ? row.values[col] : null;
+      }),
+    };
+  });
 
   // X軸の文字: '2026/10/01 09:00' → '10/01 09:00'
-  const labels = rows.map(r => r.label.slice(5));
+  const labels = times.map(t => labelByTime.get(t).slice(5));
 
   drawLineChart($('chart'), labels, series, CONFIG.unit);
   $('chartNote').textContent = `${series.length} / 最大${CONFIG.maxSeries}本`;
@@ -202,44 +243,42 @@ function renderChart(rows) {
 
 // ---------------------------------------------------------------------
 // IFの選択欄（検索して追加）を描く
-//   ・候補（datalist）: まだ選ばれていないIFだけを並べる
-//   ・札（chips）     : 選ばれているIFを色の番号順に並べ、× ボタンを付ける
-//   IF名はCSVから来る文字なので、innerHTML ではなく createElement と textContent で作る
+//   ・候補（datalist）: 表示中のSWのIFのうち、まだ選ばれていないものだけ
+//   ・札（chips）     : 選ばれているIF（どのSWのものも）を色の番号順に並べ、× ボタンを付ける
+//   名前はCSVや設定から来る文字なので、innerHTML ではなく createElement と textContent で作る
 //   （名前に < や & が入っていても崩れない）
 // ---------------------------------------------------------------------
 function renderPicker() {
   const list = $('ifCandidates');
   list.textContent = '';
-  state.data.interfaces.forEach((name, i) => {
-    if (state.selected.has(i)) return;            // 選択中のものは候補に出さない
+  for (const name of currentData().interfaces) {
+    if (findSelected(state.sw.name, name)) continue;   // 選択中のものは候補に出さない
     const opt = document.createElement('option');
     opt.value = name;
     list.appendChild(opt);
-  });
+  }
 
   const box = $('ifChips');
   box.textContent = '';
-  const chosen = [...state.selected.entries()].sort((a, b) => a[1] - b[1]);
-  if (chosen.length === 0) {
+  if (state.selected.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'chips-empty';
-    empty.textContent = 'IFが選ばれていません。上の欄にIF名を入れて「追加」してください';
+    empty.textContent = 'IFが選ばれていません。上の欄にIF名を入れて「追加」してください（SWを切り替えると、別のSWのIFも追加できます）';
     box.appendChild(empty);
   }
-  for (const [i, slot] of chosen) {
-    const name = state.data.interfaces[i];
+  for (const s of sortedSelected()) {
     const chip = document.createElement('span');
-    chip.className = `chip series-${slot}`;     // series-N で色の見本の色が決まる
+    chip.className = `chip series-${s.slot}`;     // series-N で色の見本の色が決まる
     const swatch = document.createElement('span');
     swatch.className = 'swatch';
     const label = document.createElement('span');
-    label.textContent = name;
+    label.textContent = labelOf(s);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = '×';
-    btn.dataset.if = String(i);                   // どのIFの札かを data-if に持たせる
-    btn.title = `${name} を外す`;
-    btn.setAttribute('aria-label', `${name} を外す`);
+    btn.dataset.slot = String(s.slot);            // どの札かを、色番号（選択中で重ならない）で持たせる
+    btn.title = `${labelOf(s)} を外す`;
+    btn.setAttribute('aria-label', `${labelOf(s)} を外す`);
     chip.appendChild(swatch);
     chip.appendChild(label);
     chip.appendChild(btn);
@@ -247,13 +286,15 @@ function renderPicker() {
   }
 
   // 上限に達したら入力欄と追加ボタンを使えなくする
-  const full = state.selected.size >= CONFIG.maxSeries;
+  const full = state.selected.length >= CONFIG.maxSeries;
   $('ifSearch').disabled = full;
   $('btnAddIf').disabled = full;
-  $('ifSearch').placeholder = full ? `最大${CONFIG.maxSeries}本です（札の × で外すと追加できます）` : 'IF名の一部を入力（例: 1/0/2）';
+  $('ifSearch').placeholder = full
+    ? `最大${CONFIG.maxSeries}本です（札の × で外すと追加できます）`
+    : `${state.sw.name} のIF名の一部を入力（例: 1/0/2）`;
 }
 
-// 入力欄の文字のIFを追加する。結果はメッセージ欄に出す
+// 入力欄の文字のIFを（表示中のSWから）追加する。結果はメッセージ欄に出す
 function addInterfaceFromInput() {
   const input = $('ifSearch');
   const text = input.value.trim();
@@ -261,16 +302,17 @@ function addInterfaceFromInput() {
 
   // 候補から選ばれた正確な名前か確かめる（datalist は候補にない文字も打ててしまう）
   //   大文字小文字の違いは許す（gi1/0/1 でも Gi1/0/1 として追加）
-  const i = state.data.interfaces.findIndex(name => name.toLowerCase() === text.toLowerCase());
-  if (i < 0) return setPickMsg(`「${text}」というIFはありません。候補から選んでください`, true);
-  if (state.selected.has(i)) return setPickMsg(`${state.data.interfaces[i]} はすでに表示しています`, true);
+  const swName = state.sw.name;
+  const name = currentData().interfaces.find(n => n.toLowerCase() === text.toLowerCase());
+  if (!name) return setPickMsg(`${swName} に「${text}」というIFはありません。候補から選んでください`, true);
+  if (findSelected(swName, name)) return setPickMsg(`${swName} ${name} はすでに表示しています`, true);
 
   const slot = freeColorSlot();
   if (slot === null) return setPickMsg(`表示できるのは最大${CONFIG.maxSeries}本です`, true);
 
-  state.selected.set(i, slot);
+  state.selected.push({ sw: swName, name, slot });
   input.value = '';                                // 次のIFをすぐ打てるように空にする
-  setPickMsg(`${state.data.interfaces[i]} を追加しました`);
+  setPickMsg(`${swName} ${name} を追加しました`);
   render();
   if (!input.disabled) input.focus();
 }
@@ -280,20 +322,20 @@ function setPickMsg(msg, isError = false) {
   $('pickMsg').className = isError ? 'pick-msg error' : 'pick-msg';
 }
 
+// 表: 表示中のSWの全IFの集計
 function renderTable(rows) {
-  $('tableNote').textContent = `表示期間内の集計（単位: ${CONFIG.unit}）/ 色の印が付いたIFがグラフに出ています`;
+  $('tableNote').textContent = `${state.sw.name} の表示期間内の集計（単位: ${CONFIG.unit}）/ 色の印が付いたIFがグラフに出ています`;
   const fmt = v => v === null ? '<span class="missing">—</span>' : Math.round(v).toLocaleString();
   // IF名はCSVから来る文字なので、HTMLの記号に置き換えてから入れる
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   let html = '<tr><th>IF</th><th>最新</th><th>平均</th><th>最大</th><th>欠測</th></tr>';
-  state.data.interfaces.forEach((name, i) => {
+  currentData().interfaces.forEach((name, i) => {
     const s = summarize(seriesOf(rows, i));
-    const slot = state.selected.get(i);
-    const shown = slot !== undefined;              // グラフに出ているか
-    const swatch = shown ? `<span class="swatch series-${slot}"></span>` : '';
+    const sel = findSelected(state.sw.name, name);   // グラフに出ているか
+    const swatch = sel ? `<span class="swatch series-${sel.slot}"></span>` : '';
 
-    html += `<tr class="${shown ? 'selected' : ''}">` +
+    html += `<tr class="${sel ? 'selected' : ''}">` +
       `<td>${swatch}${esc(name)}</td>` +
       `<td>${fmt(s.latest)}</td><td>${fmt(s.avg)}</td><td>${fmt(s.max)}</td>` +
       `<td>${s.missing ? s.missing : ''}</td></tr>`;
@@ -323,7 +365,7 @@ $('ifSearch').addEventListener('keydown', e => {
 
 // 全部外す
 $('btnClearIf').addEventListener('click', () => {
-  state.selected.clear();
+  state.selected = [];
   setPickMsg('全部外しました');
   render();
 });
@@ -333,9 +375,10 @@ $('btnClearIf').addEventListener('click', () => {
 $('ifChips').addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn) return;                               // 札の文字などをクリックしたときは何もしない
-  const i = Number(btn.dataset.if);
-  setPickMsg(`${state.data.interfaces[i]} を外しました`);
-  state.selected.delete(i);                       // 外しても、残りのIFの色は変わらない
+  const slot = Number(btn.dataset.slot);
+  const target = state.selected.find(s => s.slot === slot);
+  setPickMsg(`${labelOf(target)} を外しました`);
+  state.selected = state.selected.filter(s => s !== target);   // 外しても、残りのIFの色は変わらない
   render();
 });
 

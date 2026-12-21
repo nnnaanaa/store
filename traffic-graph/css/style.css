@@ -84,7 +84,7 @@ tr.selected td { font-weight: 600; }
 .if-picker { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 8px; }
 .if-picker label { color: var(--text-secondary); display: inline-flex; gap: 6px; align-items: center; }
 .if-picker input, .if-picker button { font: inherit; padding: 4px 8px; }
-.if-picker input { width: 16em; max-width: 60vw; }
+.if-picker input { width: 21em; max-width: 70vw; }
 .pick-msg { color: var(--text-secondary); font-size: 13px; }
 .pick-msg.error { color: var(--critical); }
 
