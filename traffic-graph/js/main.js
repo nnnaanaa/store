@@ -103,7 +103,7 @@ async function selectServer(server, { keepRange = false } = {}) {
   render();
 }
 
-// 初期表示のIF: 期間内の平均が大きい順に CONFIG.defaultSeries 本
+// 初期表示のIF: 期間内の平均が大きい順に CONFIG.defaultSeries 本（0 なら何も選ばない）
 function pickDefaultInterfaces() {
   const rows = rowsInRange();
   const ranking = state.data.interfaces
