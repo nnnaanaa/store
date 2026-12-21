@@ -80,6 +80,29 @@ th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
 th { color: var(--text-secondary); font-weight: 500; position: sticky; top: 0; background: var(--surface-1); }
 tr.selected td { font-weight: 600; }
 .missing { color: var(--missing); }
+/* IFの選択（検索して追加） */
+.if-picker { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 8px; }
+.if-picker label { color: var(--text-secondary); display: inline-flex; gap: 6px; align-items: center; }
+.if-picker input, .if-picker button { font: inherit; padding: 4px 8px; }
+.if-picker input { width: 16em; max-width: 60vw; }
+.pick-msg { color: var(--text-secondary); font-size: 13px; }
+.pick-msg.error { color: var(--critical); }
+
+/* 選択中のIFの札。左に線の色の見本、右に × ボタン */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; min-height: 30px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid var(--border); border-radius: 14px; padding: 2px 4px 2px 10px;
+  background: var(--surface-0); font-size: 13px;
+}
+.chip .swatch { margin-right: 2px; }
+.chip button {
+  border: none; background: none; color: var(--text-secondary); cursor: pointer;
+  font: inherit; font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 10px;
+}
+.chip button:hover { background: var(--border); color: var(--text-primary); }
+.chips-empty { color: var(--text-secondary); font-size: 13px; line-height: 30px; }
+
 .swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; background: var(--series-color); }
 
 /* 色番号のクラス。JS は class="series-3" のように番号だけを付け、実際の色はここで決める。

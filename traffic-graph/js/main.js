@@ -3,7 +3,7 @@
 //
 // 処理の流れ:
 //   起動 → サーバのプルダウンを作る → 先頭のサーバを読み込む → 期間・初期IFを決める → render()
-//   ボタン・日付・チェックボックスが変わる → 状態(state)を書き換える → render()
+//   サーバ・日付・IFの追加/削除 → 状態(state)を書き換える → render()
 //
 // 「状態を書き換えて render() で全部描き直す」という形にしておくと、
 // どこを変えても画面がずれないので、仕組みを追いやすい。
@@ -64,6 +64,7 @@ function freeColorSlot() {
 async function selectServer(server, { keepRange = false } = {}) {
   state.server = server;
   $('serverSelect').value = server;
+  setPickMsg('');
   setStatus(`${server} を読み込み中…`);
 
   try {
@@ -122,6 +123,7 @@ function render() {
   if (!state.data) return;
   const rows = rowsInRange();
   renderChart(rows);
+  renderPicker();
   renderTable(rows);
 
   setStatus(`${state.server}: IF ${state.data.interfaces.length}本 / ` +
@@ -152,22 +154,100 @@ function renderChart(rows) {
   $('chartNote').textContent = `${series.length} / 最大${CONFIG.maxSeries}本`;
 }
 
+// ---------------------------------------------------------------------
+// IFの選択欄（検索して追加）を描く
+//   ・候補（datalist）: まだ選ばれていないIFだけを並べる
+//   ・札（chips）     : 選ばれているIFを色の番号順に並べ、× ボタンを付ける
+//   IF名はCSVから来る文字なので、innerHTML ではなく createElement と textContent で作る
+//   （名前に < や & が入っていても崩れない）
+// ---------------------------------------------------------------------
+function renderPicker() {
+  const list = $('ifCandidates');
+  list.textContent = '';
+  state.data.interfaces.forEach((name, i) => {
+    if (state.selected.has(i)) return;            // 選択中のものは候補に出さない
+    const opt = document.createElement('option');
+    opt.value = name;
+    list.appendChild(opt);
+  });
+
+  const box = $('ifChips');
+  box.textContent = '';
+  const chosen = [...state.selected.entries()].sort((a, b) => a[1] - b[1]);
+  if (chosen.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'chips-empty';
+    empty.textContent = 'IFが選ばれていません。上の欄にIF名を入れて「追加」してください';
+    box.appendChild(empty);
+  }
+  for (const [i, slot] of chosen) {
+    const name = state.data.interfaces[i];
+    const chip = document.createElement('span');
+    chip.className = `chip series-${slot}`;     // series-N で色の見本の色が決まる
+    const swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    const label = document.createElement('span');
+    label.textContent = name;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '×';
+    btn.dataset.if = String(i);                   // どのIFの札かを data-if に持たせる
+    btn.title = `${name} を外す`;
+    btn.setAttribute('aria-label', `${name} を外す`);
+    chip.appendChild(swatch);
+    chip.appendChild(label);
+    chip.appendChild(btn);
+    box.appendChild(chip);
+  }
+
+  // 上限に達したら入力欄と追加ボタンを使えなくする
+  const full = state.selected.size >= CONFIG.maxSeries;
+  $('ifSearch').disabled = full;
+  $('btnAddIf').disabled = full;
+  $('ifSearch').placeholder = full ? `最大${CONFIG.maxSeries}本です（札の × で外すと追加できます）` : 'IF名の一部を入力（例: 1/0/2）';
+}
+
+// 入力欄の文字のIFを追加する。結果はメッセージ欄に出す
+function addInterfaceFromInput() {
+  const input = $('ifSearch');
+  const text = input.value.trim();
+  if (text === '') return setPickMsg('IF名を入力してください', true);
+
+  // 候補から選ばれた正確な名前か確かめる（datalist は候補にない文字も打ててしまう）
+  //   大文字小文字の違いは許す（gi1/0/1 でも Gi1/0/1 として追加）
+  const i = state.data.interfaces.findIndex(name => name.toLowerCase() === text.toLowerCase());
+  if (i < 0) return setPickMsg(`「${text}」というIFはありません。候補から選んでください`, true);
+  if (state.selected.has(i)) return setPickMsg(`${state.data.interfaces[i]} はすでに表示しています`, true);
+
+  const slot = freeColorSlot();
+  if (slot === null) return setPickMsg(`表示できるのは最大${CONFIG.maxSeries}本です`, true);
+
+  state.selected.set(i, slot);
+  input.value = '';                                // 次のIFをすぐ打てるように空にする
+  setPickMsg(`${state.data.interfaces[i]} を追加しました`);
+  render();
+  if (!input.disabled) input.focus();
+}
+
+function setPickMsg(msg, isError = false) {
+  $('pickMsg').textContent = msg;
+  $('pickMsg').className = isError ? 'pick-msg error' : 'pick-msg';
+}
+
 function renderTable(rows) {
   const fmt = v => v === null ? '<span class="missing">—</span>' : Math.round(v).toLocaleString();
-  const full = state.selected.size >= CONFIG.maxSeries;
+  // IF名はCSVから来る文字なので、HTMLの記号に置き換えてから入れる
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  let html = '<tr><th></th><th>IF</th><th>最新</th><th>平均</th><th>最大</th><th>欠測</th></tr>';
+  let html = '<tr><th>IF</th><th>最新</th><th>平均</th><th>最大</th><th>欠測</th></tr>';
   state.data.interfaces.forEach((name, i) => {
     const s = summarize(seriesOf(rows, i));
     const slot = state.selected.get(i);
-    const checked = slot !== undefined;
-    // 8本選択済みなら、未選択のチェックボックスは押せなくする
-    const disabled = !checked && full ? 'disabled' : '';
-    const swatch = checked ? `<span class="swatch series-${slot}"></span>` : '';
+    const shown = slot !== undefined;              // グラフに出ているか
+    const swatch = shown ? `<span class="swatch series-${slot}"></span>` : '';
 
-    html += `<tr class="${checked ? 'selected' : ''}">` +
-      `<td><input type="checkbox" data-if="${i}" ${checked ? 'checked' : ''} ${disabled}></td>` +
-      `<td>${swatch}${name}</td>` +
+    html += `<tr class="${shown ? 'selected' : ''}">` +
+      `<td>${swatch}${esc(name)}</td>` +
       `<td>${fmt(s.latest)}</td><td>${fmt(s.avg)}</td><td>${fmt(s.max)}</td>` +
       `<td>${s.missing ? s.missing : ''}</td></tr>`;
   });
@@ -187,17 +267,27 @@ $('dateTo').addEventListener('change', e => { state.to = e.target.value; render(
 $('serverSelect').addEventListener('change', e => selectServer(e.target.value));
 $('btnReload').addEventListener('click', () => selectServer(state.server, { keepRange: true }));
 
-// 表のチェックボックスは描き直すたびに作り直されるので、
-// 1つずつではなく親の table でまとめて受け取る（イベント委譲）
-$('ifTable').addEventListener('change', e => {
-  const i = Number(e.target.dataset.if);
-  if (Number.isNaN(i)) return;
-  if (e.target.checked) {
-    const slot = freeColorSlot();
-    if (slot !== null) state.selected.set(i, slot);
-  } else {
-    state.selected.delete(i);
-  }
+// IFの追加: 「追加」ボタン、または入力欄で Enter
+$('btnAddIf').addEventListener('click', addInterfaceFromInput);
+$('ifSearch').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addInterfaceFromInput();
+});
+
+// 全部外す
+$('btnClearIf').addEventListener('click', () => {
+  state.selected.clear();
+  setPickMsg('全部外しました');
+  render();
+});
+
+// 札の × は描き直すたびに作り直されるので、
+// 1つずつではなく親（札の入れ物）でまとめて受け取る（イベント委譲）
+$('ifChips').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;                               // 札の文字などをクリックしたときは何もしない
+  const i = Number(btn.dataset.if);
+  setPickMsg(`${state.data.interfaces[i]} を外しました`);
+  state.selected.delete(i);                       // 外しても、残りのIFの色は変わらない
   render();
 });
 

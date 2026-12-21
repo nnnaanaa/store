@@ -174,6 +174,7 @@ New-NetFirewallRule -DisplayName "Tomcat traffic-graph" -Direction Inbound -Prot
 - [ ] 「最新」の日時が、CSVの最終行の日時と一致している
 - [ ] IF一覧で、欠測の多いIFの「欠測」列に数が出ている
 - [ ] グラフにマウスを乗せると値が出る
+- [ ] 「IFを追加」の欄に IF名の一部を打つと候補が出て、「追加」でグラフに線が増える。札の × で外せる
 
 ---
 

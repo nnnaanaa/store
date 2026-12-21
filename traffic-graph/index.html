@@ -29,12 +29,27 @@
 <!-- ② グラフ: 選択したIF（最大8本） -->
 <div class="card">
   <h2>通信量の推移<small id="chartNote"></small></h2>
+
+  <!-- IFの選び方: 名前の一部を打つと候補が出る → 追加ボタン（または Enter）で「選択中」に札が増える -->
+  <div class="if-picker">
+    <label>IFを追加
+      <!-- list 属性で下の datalist（候補の一覧）とつなぐ。候補は main.js が作る -->
+      <input id="ifSearch" list="ifCandidates" placeholder="IF名の一部を入力（例: 1/0/2）" autocomplete="off">
+    </label>
+    <datalist id="ifCandidates"></datalist>
+    <button id="btnAddIf" type="button">追加</button>
+    <button id="btnClearIf" type="button">全部外す</button>
+    <span id="pickMsg" class="pick-msg"></span>
+  </div>
+  <!-- 選択中のIF（札）。× で外す。main.js が作る -->
+  <div id="ifChips" class="chips"></div>
+
   <div class="chart-box" id="chart"><!-- js/chart-view.js が SVG を描く --></div>
 </div>
 
-<!-- ③ IF一覧: 全IFの集計。チェックでグラフに追加 -->
+<!-- ③ IF一覧: 全IFの集計（見るだけ）。グラフに出ているIFは色の印と太字 -->
 <div class="card">
-  <h2>IF一覧<small>表示期間内の集計 / チェックしたIFがグラフに出ます</small></h2>
+  <h2>IF一覧<small>表示期間内の集計 / 色の印が付いたIFがグラフに出ています</small></h2>
   <div class="table-wrap"><table id="ifTable"></table></div>
 </div>
 
