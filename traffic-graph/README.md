@@ -33,7 +33,6 @@ Tomcat 9 に置くだけで動く、CSV → グラフ表示のサンプルです
 - HTML（`.html`）には `<style>` も `<script>` の中身も書かない。見た目は `css/style.css`、処理は `js/*.js`（STEPページは `steps/*.js`）
 - JavaScript が画面の部品を作るときも `style="..."` は使わず、**class を付けるだけ**。色や太さは CSS で決める
   - 例: 線の色は JS が `class="series-3"` を付け、`style.css` の `.series-3` が実際の色を決める
-  - 例外: ツールチップの表示位置（マウスに合わせて毎回変わるため、JS で `left` / `top` を指定）
 
 ## 対応ブラウザ
 
