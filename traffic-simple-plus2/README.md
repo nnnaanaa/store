@@ -10,7 +10,7 @@
 | シンプル | `traffic-simple` | サーバ / SW・IFを選んで線を1本表示 |
 | シンプル＋ | `traffic-simple-plus` | ＋ 期間切替・きりのいい目盛り・集計・マウスで値表示 |
 | **シンプル＋2** | `traffic-simple-plus2` | ＋ **比較IF・平均線・欠測の印・再読み込み** |
-| 完成版 | `traffic-graph` | 最大8本・日付指定・全IFの集計表・複数SWの比較など |
+| 完成版 | `traffic-graph` | 最大8本・日付指定・全IFの集計表・別のSWのIFも並べる・マウスで縦線と吹き出しなど |
 
 ## シンプル＋版から足した機能
 
@@ -27,7 +27,7 @@
 traffic-simple-plus2/
 ├─ index.html          画面の部品だけ
 ├─ style.css           見た目（線の色は --main / --sub の2つだけで管理）
-├─ app.js              処理のすべて（約200行）
+├─ app.js              処理のすべて（約220行）
 ├─ IMPLEMENTATION.md   コードなしの実装メモ（自分で書くとき用）
 └─ csv/                server01/server01_sw01.csv など（サンプル。4サーバ × SW 4台）
 ```

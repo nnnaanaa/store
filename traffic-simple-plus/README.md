@@ -20,7 +20,7 @@
 traffic-simple-plus/
 ├─ index.html          画面の部品だけ
 ├─ style.css           見た目
-├─ app.js              処理のすべて（約150行）
+├─ app.js              処理のすべて（約160行）
 ├─ IMPLEMENTATION.md   コードなしの実装メモ（自分で書くとき用）
 └─ csv/                server01/server01_sw01.csv など（サンプル。4サーバ × SW 4台）
 ```
