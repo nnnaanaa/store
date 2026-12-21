@@ -3,13 +3,13 @@
 //
 // 入力（横持ちCSV）:
 //   日時,Gi1/0/1,Gi1/0/2,...
-//   2026/10/01 09:00,334,Nothing,...
+//   2026/10/01 09:00:23,334,Nothing,...     ← 日時は秒まであってもなくてもよい
 //
 // 出力:
 //   {
 //     interfaces: ['Gi1/0/1', 'Gi1/0/2', ...],          // ヘッダーから取ったIF名
 //     rows: [
-//       { time: Date, label: '2026/10/01 09:00', values: [334, null, ...] },
+//       { time: Date, label: '2026/10/01 09:00:23', values: [334, null, ...] },
 //       ...
 //     ]
 //   }
@@ -21,8 +21,9 @@ import { CONFIG } from './config.js';
 // ---------------------------------------------------------------------
 // 1. サーバーからCSVファイルを取ってくる
 // ---------------------------------------------------------------------
-export async function fetchCsvText(fileName) {
-  const url = CONFIG.csvDir + fileName;
+//   path: csvDir から見た場所（例: 'server01/server01_sw01.csv'）
+export async function fetchCsvText(path) {
+  const url = CONFIG.csvDir + path;
 
   // CSVは毎日更新されるので、ブラウザのキャッシュを使わない（no-store）
   const res = await fetch(url, { cache: 'no-store' });
@@ -54,7 +55,7 @@ export function toNumberOrNull(cell) {
 
 // ---------------------------------------------------------------------
 // 3. 日時の文字列を Date にする
-//    '2026/10/01 09:00' / '2026-10-01 09:00:00' のどちらでも読める
+//    '2026/10/01 09:00:23' / '2026/10/01 09:00' / '2026-10-01 09:00:00' のどれでも読める（秒は省略可）
 // ---------------------------------------------------------------------
 export function parseTime(text) {
   const m = text.trim().match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);

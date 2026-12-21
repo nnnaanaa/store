@@ -60,7 +60,9 @@ function rowsInRange(rows) {
 // ---------------------------------------------------------------------
 // 選択の小道具
 // ---------------------------------------------------------------------
+// 選択中の中から、SW名とIF名が一致するものを探す（なければ undefined）
 const findSelected = (sw, name) => state.selected.find(s => s.sw === sw && s.name === name);
+// 選択中のIFを色番号順に並べた配列（元の配列は変えない: slice() で写してから並べ替える）
 const sortedSelected = () => state.selected.slice().sort((a, b) => a.slot - b.slot);
 const labelOf = s => `${s.sw} ${s.name}`;       // 画面に出す名前（例: SW01 Gi1/0/4）
 
@@ -86,7 +88,7 @@ async function ensureLoaded(names, force) {
     try {
       state.data.set(name, await loadCsv(state.server, sw));
     } catch (e) {
-      state.data.delete(name);
+      state.data.delete(name);                    // 前に読んだ古いデータを残さない
       errors.push({ sw: name, message: e.message });
     }
   }
@@ -235,7 +237,7 @@ function renderChart() {
   }
   const times = [...roundSet].sort((a, b) => a - b);
 
-  // ② 線: 選択中のIFごとに、横軸の時刻に合わせて値を拾う
+  // ② 線: 選択中のIFごとに、横軸の回に合わせて値を拾う（その回の行がなければ null）
   const series = chosen.map(s => {
     const d = state.data.get(s.sw);
     const col = d.interfaces.indexOf(s.name);
@@ -250,7 +252,7 @@ function renderChart() {
     };
   });
 
-  // X軸の文字は回の時刻（秒は出さない）。実際の時刻は表の上の「最新」で見られる
+  // X軸の文字は回の時刻（秒は出さない）。実際の時刻は画面上部の「最新 …」で秒まで見られる
   const labels = times.map(formatRound);
 
   drawLineChart($('chart'), labels, series, CONFIG.unit);
@@ -333,6 +335,7 @@ function addInterfaceFromInput() {
   if (!input.disabled) input.focus();
 }
 
+// IFの選択欄の横のメッセージ（追加しました・エラーなど）。isError なら赤字
 function setPickMsg(msg, isError = false) {
   $('pickMsg').textContent = msg;
   $('pickMsg').className = isError ? 'pick-msg error' : 'pick-msg';
@@ -359,6 +362,7 @@ function renderTable(rows) {
   $('ifTable').innerHTML = html;
 }
 
+// 画面上部の状態表示（読み込み中・件数・エラー）。isError なら赤字
 function setStatus(msg, isError = false) {
   $('status').textContent = msg;
   $('status').className = isError ? 'error' : '';

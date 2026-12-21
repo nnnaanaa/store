@@ -4,12 +4,13 @@
 // 完全閉域でも動くよう、Chart.js などは使わずブラウザ標準の SVG だけで描く。
 //
 // 使い方:
-//   drawLineChart(container, labels, series)
+//   drawLineChart(container, labels, series, unit)
 //     container : グラフを入れる <div>（高さは CSS で決めておく）
 //     labels    : X軸の文字   ['10/01 09:00', '10/01 21:00', ...]
 //     series    : 線の一覧    [{ name: 'Gi1/0/1', slot: 1, values: [334, null, ...] }, ...]
 //                 slot は色の番号（1〜8）。実際の色は style.css の .series-1〜8 で決まる
 //                 values[i] は labels[i] の時点の値。null は欠測 → 線を途切れさせる
+//     unit      : 値の単位（'MB' など）。凡例とツールチップに出す
 //
 // 色や太さなどの見た目は JavaScript に書かず、すべて style.css の class で指定する。
 //

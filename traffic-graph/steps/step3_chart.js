@@ -17,8 +17,8 @@ async function main() {
   // 直近20日分（1日2点 × 20 = 40点）だけにする
   const rows = data.rows.slice(-40);
 
-  // X軸の文字: '2026/10/01 09:00' → '10/01 09:00'
-  const labels = rows.map(r => r.label.slice(5));
+  // X軸の文字: '2026/10/01 09:00:23' → '10/01 09:00'（年と秒を除く。slice(5, 16) は5文字目〜15文字目）
+  const labels = rows.map(r => r.label.slice(5, 16));
 
   // 先頭3本のIFを線にする。slot は色の番号（実際の色は css/style.css の .series-1〜3）
   const series = [0, 1, 2].map(i => ({
