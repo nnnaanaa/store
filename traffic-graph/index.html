@@ -27,12 +27,9 @@
 
 <p id="status"></p>
 
-<!-- ② グラフ: 選択したIF（最大8本）
-     「大きく表示」を押すと、main.js がこの div に is-expanded を付け、CSS で画面いっぱいに広げる -->
-<div class="card chart-card" id="chartCard">
-  <h2>通信量の推移<small id="chartNote"></small>
-    <button id="btnExpand" class="expand-btn" type="button" aria-pressed="false">大きく表示</button>
-  </h2>
+<!-- ② グラフ: 選択したIF（最大8本） -->
+<div class="card">
+  <h2>通信量の推移<small id="chartNote"></small></h2>
 
   <!-- IFの選び方: 名前の一部を打つと候補が出る → 追加ボタン（または Enter）で「選択中」に札が増える -->
   <div class="if-picker">
