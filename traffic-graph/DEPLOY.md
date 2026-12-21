@@ -78,6 +78,11 @@ Test-Path "$base\webapps\traffic"
 ## 3. 配置する
 
 持ち込んだ `traffic-graph` フォルダの中身を `webapps\traffic\` にコピーします。
+先にフォルダを作っておきます（ないままコピーすると、中身が正しくコピーされないことがあるため）。
+
+```powershell
+New-Item -ItemType Directory -Force "$base\webapps\traffic" | Out-Null
+```
 
 ```powershell
 Copy-Item -Recurse "D:\持ち込み\traffic-graph\*" "$base\webapps\traffic\"
@@ -93,6 +98,7 @@ Tomcat は `webapps` に置かれたフォルダを自動で公開するため�
 
 - CSVの出力先を `$base\webapps\traffic\csv\<サーバ名>\` にする（サーバごとにフォルダを分け、その中にSWごとのCSVを置く）
 - `js\config.js` の `csvDir: 'csv/'` はそのまま
+- 注意: アプリを更新するときに、持ち込んだサンプルの `csv\` で本番のCSVを上書きしないようにする（「9. アプリを更新するとき」）
 
 ### 方法B: CSV は今の場所のまま、Tomcat から見えるようにする（おすすめ）
 
@@ -137,9 +143,9 @@ Restart-Service Tomcat9
 | `encoding` | CSVが Shift_JIS なら `'shift_jis'`（文字化けで判断） |
 | `timeColumn` | 日時の列番号（0始まり。1列目なら 0） |
 | `missingTokens` | 欠測を表す文字（`Nothing` 以外にもあれば追加） |
-| `roundMinutes` | 測定時刻を何分単位に丸めて「同じ回」とみなすか（既定 60。±30分未満のずれなら同じ回） |
+| `roundMinutes` | 測定時刻を何分単位に丸めて「同じ回」とみなすか（既定 60。±30分未満のずれなら同じ回）。測定時刻のずれが数分程度なら**変更不要** |
 
-日時の書式が `2026/10/01 09:00` または `2026-10-01 09:00:00` 以外の場合は、`js\csv.js` の `parseTime()` の修正が必要です。
+日時の書式が `2026/10/01 09:00:23`（秒あり）/ `2026/10/01 09:00` / `2026-10-01 09:00:00` のどれでもない場合は、`js\csv.js` の `parseTime()` の修正が必要です。
 
 ---
 
@@ -170,13 +176,17 @@ New-NetFirewallRule -DisplayName "Tomcat traffic-graph" -Direction Inbound -Prot
 `http://サーバー名:ポート/traffic/` を開き、次を確認します。
 
 - [ ] 画面上部に「server01 / SW01: IF 30本 / 表示 ○時点（全 ○時点、最新 ○○）」と表示される
-- [ ] 「サーバ」のプルダウンで server01〜04 を選び、それぞれ表示が切り替わる
+- [ ] 最初はグラフにIFが1本も出ておらず、「IFが選ばれていません」と案内が出る
+- [ ] 「サーバ」のプルダウンで server01〜04 を選び、それぞれ表示が切り替わる（選んでいたIFは外れ、期間は最新から30日に戻る）
 - [ ] 「SW」のプルダウンで SW01〜04 を切り替えると、そのSWのIFの一覧に変わる（サーバを変えるとSWの選択肢も変わる）
 - [ ] SW01 で IF を追加 → SW02 に切り替えて IF を追加すると、「SW01 …」「SW02 …」の2本が1枚のグラフに並ぶ
-- [ ] 「最新」の日時が、CSVの最終行の日時と一致している
+- [ ] 並べた2本の点が、測定時刻のずれ（数秒〜数分）があっても同じ横位置に並ぶ（とびとびの点にならない）
+- [ ] 「最新」の日時が、表示中のSWのCSVの最終行の日時（秒まで）と一致している
 - [ ] IF一覧で、欠測の多いIFの「欠測」列に数が出ている
-- [ ] グラフにマウスを乗せると値が出る
-- [ ] 「IFを追加」の欄に IF名の一部を打つと候補が出て、「追加」でグラフに線が増える。札の × で外せる
+- [ ] グラフにマウスを乗せると縦線が出て、その時点の全部の線の値が吹き出しに出る
+- [ ] 「IFを追加」の欄に IF名の一部を打つと候補が出て、「追加」（または Enter）でグラフに線が増える。札の × で1本ずつ、「全部外す」でまとめて外せる
+- [ ] 開始日・終了日を変えると、グラフと表がその期間になる
+- [ ] 「再読み込み」を押しても、選んでいたIFと期間はそのまま残る
 
 ---
 
@@ -192,6 +202,9 @@ New-NetFirewallRule -DisplayName "Tomcat traffic-graph" -Direction Inbound -Prot
 | 「このブラウザでは表示できません」「非対応です」 | Internet Explorer や旧 Edge で開いている。Edge（Chromium版）か Chrome で開く。Edge のバージョンは「設定 → Microsoft Edge について」で確認 |
 | 画面が真っ白で何も出ない | F12 → Console のエラーを確認（JSファイルが 404 になっていないか、など） |
 | CSVを更新したのに古いまま | 画面の「再読み込み」ボタンを押す（CSVはキャッシュしない設定） |
+| 再読み込みで「…IFが○本あったため、外しました」 | CSVからそのIFの列がなくなった、またはそのSWのCSVが読めなかった。CSVのヘッダー行とファイルを確認 |
+| 別のSWのIFを並べると、線がつながらず点がとびとびになる | SWどうしの測定時刻のずれが `roundMinutes` の半分（既定なら30分）以上ある。`roundMinutes` を見直す |
+| IF名を打っても候補が出ない | 古い Safari（12.1 より前）。IF名を正確に打てば追加できる |
 | JSを更新したのに古いまま | ブラウザで Ctrl+F5（強制再読み込み） |
 
 ログ: `$base\logs\` の `localhost_access_log.*.txt`（どのURLに何番が返ったか）と `catalina.*.log`
@@ -202,7 +215,9 @@ New-NetFirewallRule -DisplayName "Tomcat traffic-graph" -Direction Inbound -Prot
 
 1. `js\config.js` をバックアップする（実データ用に変更済みのため）
 2. 新しいファイルを上書きコピーする
-3. `js\config.js` をバックアップから戻す（新しい設定項目が増えていたら追記）
+   - 方法A（CSVを `webapps\traffic\csv\` に置いている）の場合は、持ち込んだ `csv\` フォルダは**コピーしない**（サンプルで本番のCSVを上書きしないため）
+3. `js\config.js` をバックアップから戻す。新しい版で設定項目が増えていたら、新しい `config.js` から書き写す
+   （例: `roundMinutes` は、別のSWのIFを並べる機能と一緒に増えた項目。ない古い `config.js` のままだとグラフが正しく出ない）
 4. ブラウザで Ctrl+F5
 
 ## 10. 撤去するとき
