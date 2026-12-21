@@ -10,7 +10,7 @@
 // =====================================================================
 
 import { CONFIG } from './config.js';
-import { loadServer } from './csv.js';
+import { loadCsv } from './csv.js';
 import { summarize, seriesOf } from './stats.js';
 import { drawLineChart } from './chart-view.js';
 
@@ -20,8 +20,9 @@ const $ = id => document.getElementById(id);
 // 画面の状態（ここを見れば今何が表示されているか分かる）
 // ---------------------------------------------------------------------
 const state = {
-  server: '',            // 表示中のサーバ名（CONFIG.servers の1つ）
-  data: null,            // loadServer() の結果 { interfaces, rows }
+  server: null,          // 表示中のサーバ（CONFIG.servers の1つ: { name, files }）
+  typeId: '',            // 表示中のデータの種類（CONFIG.dataTypes の id）
+  data: null,            // loadCsv() の結果 { interfaces, rows }
   from: '',              // 期間（'YYYY-MM-DD'）
   to: '',
   // 選択中のIF: IF番号 → 色番号(1〜8)
@@ -58,26 +59,60 @@ function freeColorSlot() {
   return null;
 }
 
+// 表示中のデータの種類（{ id, label, unit }）
+const currentType = () => CONFIG.dataTypes.find(t => t.id === state.typeId);
+
 // ---------------------------------------------------------------------
-// サーバを切り替える（CSVを読み込む）
+// 操作ごとの入口。どれも「状態を変える → loadCurrent() で読み直す」
 // ---------------------------------------------------------------------
-async function selectServer(server, { keepRange = false } = {}) {
-  state.server = server;
-  $('serverSelect').value = server;
+// サーバを切り替える: 期間とIFの選択はやり直す
+function selectServer(name) {
+  state.server = CONFIG.servers.find(s => s.name === name);
+  loadCurrent({ keepRange: false, keepSelection: false });
+}
+// データの種類を切り替える: 期間とIFの選択はそのまま（同じIFの受信量→送信量、のように見比べられる）
+function selectType(typeId) {
+  state.typeId = typeId;
+  loadCurrent({ keepRange: true, keepSelection: true });
+}
+// 再読み込み: 何も変えずに読み直す
+function reload() {
+  loadCurrent({ keepRange: true, keepSelection: true });
+}
+
+// ---------------------------------------------------------------------
+// 今のサーバ・種類のCSVを読み込んで描く
+//   keepRange     : 期間を残すか（false なら最新から CONFIG.defaultDays 日分）
+//   keepSelection : 選んでいたIFを残すか。残すときは「IF名」で探し直す
+//                   （種類が違うファイルで列の並びが違っても、同じ名前のIFを選び直せる。色もそのまま）
+// ---------------------------------------------------------------------
+async function loadCurrent({ keepRange, keepSelection }) {
+  const type = currentType();
+  $('serverSelect').value = state.server.name;
+  $('typeSelect').value = state.typeId;
   setPickMsg('');
-  setStatus(`${server} を読み込み中…`);
+  setStatus(`${state.server.name}（${type.label}）を読み込み中…`);
+
+  // 読み込む前に、選んでいたIFを「名前 → 色番号」で覚えておく
+  const keep = [];
+  if (keepSelection && state.data) {
+    for (const [i, slot] of state.selected) keep.push({ name: state.data.interfaces[i], slot });
+  }
 
   try {
-    state.data = await loadServer(server);
+    state.data = await loadCsv(state.server, state.typeId);
   } catch (e) {
     state.data = null;
+    $('chart').innerHTML = '';                    // 前のグラフ・表が残って紛らわしくならないよう消す
+    $('ifTable').innerHTML = '';
+    $('ifChips').textContent = '';
     setStatus(e.message, true);
     return;
   }
 
   const rows = state.data.rows;
   if (rows.length === 0) {
-    setStatus(`${server}: データ行がありません（日時の形式や CONFIG.timeColumn を確認）`, true);
+    setStatus(`${state.server.name}（${type.label}）: データ行がありません（日時の形式や CONFIG.timeColumn を確認）`, true);
     return;
   }
 
@@ -97,8 +132,18 @@ async function selectServer(server, { keepRange = false } = {}) {
   $('dateFrom').value = state.from;
   $('dateTo').value = state.to;
 
-  // サーバが変わったらIFの選択もやり直す（「再読み込み」のときは選択を残す）
-  if (!keepRange) pickDefaultInterfaces();
+  if (keepSelection) {
+    // 覚えておいた名前のIFを、新しく読んだデータの中から探して選び直す（なければ外れる）
+    state.selected.clear();
+    for (const k of keep) {
+      const i = state.data.interfaces.indexOf(k.name);
+      if (i >= 0) state.selected.set(i, k.slot);
+    }
+    const lost = keep.length - state.selected.size;
+    if (lost > 0) setPickMsg(`このファイルにないIFが${lost}本あったため、外しました`, true);
+  } else {
+    pickDefaultInterfaces();
+  }
 
   render();
 }
@@ -126,15 +171,15 @@ function render() {
   renderPicker();
   renderTable(rows);
 
-  setStatus(`${state.server}: IF ${state.data.interfaces.length}本 / ` +
+  setStatus(`${state.server.name}（${currentType().label}）: IF ${state.data.interfaces.length}本 / ` +
             `表示 ${rows.length}時点（全 ${state.data.rows.length}時点、最新 ${state.data.rows[state.data.rows.length - 1].label}）`);
 }
 
-// サーバのプルダウンを作る（起動時に1回だけ）
-//   new Option(表示, 値) を使うので、サーバ名に記号が入っていても崩れない
-function buildServerSelect() {
-  const sel = $('serverSelect');
-  for (const name of CONFIG.servers) sel.add(new Option(name, name));
+// サーバと種類のプルダウンを作る（起動時に1回だけ）
+//   new Option(表示, 値) を使うので、名前に記号が入っていても崩れない
+function buildSelects() {
+  for (const s of CONFIG.servers) $('serverSelect').add(new Option(s.name, s.name));
+  for (const t of CONFIG.dataTypes) $('typeSelect').add(new Option(t.label, t.id));
 }
 
 function renderChart(rows) {
@@ -150,7 +195,7 @@ function renderChart(rows) {
   // X軸の文字: '2026/10/01 09:00' → '10/01 09:00'
   const labels = rows.map(r => r.label.slice(5));
 
-  drawLineChart($('chart'), labels, series);
+  drawLineChart($('chart'), labels, series, currentType().unit);
   $('chartNote').textContent = `${series.length} / 最大${CONFIG.maxSeries}本`;
 }
 
@@ -235,6 +280,7 @@ function setPickMsg(msg, isError = false) {
 }
 
 function renderTable(rows) {
+  $('tableNote').textContent = `表示期間内の集計（単位: ${currentType().unit}）/ 色の印が付いたIFがグラフに出ています`;
   const fmt = v => v === null ? '<span class="missing">—</span>' : Math.round(v).toLocaleString();
   // IF名はCSVから来る文字なので、HTMLの記号に置き換えてから入れる
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -265,7 +311,8 @@ function setStatus(msg, isError = false) {
 $('dateFrom').addEventListener('change', e => { state.from = e.target.value; render(); });
 $('dateTo').addEventListener('change', e => { state.to = e.target.value; render(); });
 $('serverSelect').addEventListener('change', e => selectServer(e.target.value));
-$('btnReload').addEventListener('click', () => selectServer(state.server, { keepRange: true }));
+$('typeSelect').addEventListener('change', e => selectType(e.target.value));
+$('btnReload').addEventListener('click', reload);
 
 // IFの追加: 「追加」ボタン、または入力欄で Enter
 $('btnAddIf').addEventListener('click', addInterfaceFromInput);
@@ -321,6 +368,7 @@ if (typeof TextDecoder === 'undefined') {
 } else if (location.protocol === 'file:') {
   setStatus('HTMLを直接開いているためCSVを読めません。Tomcat経由（http://サーバー:ポート/...）で開いてください', true);
 } else {
-  buildServerSelect();
-  selectServer(CONFIG.servers[0]);
+  buildSelects();
+  state.typeId = CONFIG.dataTypes[0].id;          // 最初の種類（受信量）から表示
+  selectServer(CONFIG.servers[0].name);
 }

@@ -17,7 +17,6 @@
 //   ① 凡例（HTML） ② 目盛りと補助線 ③ X軸の文字 ④ 線と点 ⑤ マウス操作（縦線＋ツールチップ）
 // =====================================================================
 
-import { CONFIG } from './config.js';
 
 // SVG要素を作るときに必要な「名前空間」の識別子。
 // URLの形をしているが、ただの名前であり通信は一切発生しない。
@@ -54,14 +53,15 @@ window.addEventListener('resize', () => { if (last) drawLineChart(...last); });
 // ---------------------------------------------------------------------
 // 本体
 // ---------------------------------------------------------------------
-export function drawLineChart(container, labels, series) {
-  last = [container, labels, series];
+//   unit … 値の単位（'MB' など。凡例とツールチップに出す）
+export function drawLineChart(container, labels, series, unit = '') {
+  last = [container, labels, series, unit];
   container.innerHTML = '';   // 前回のグラフを消す
 
   // ① 凡例（文字の折り返しが楽なので SVG ではなく HTML で作る）
   const legend = document.createElement('div');
   legend.className = 'chart-legend';
-  legend.innerHTML = `<span class="chart-unit">単位: ${CONFIG.unit}</span>` +
+  legend.innerHTML = `<span class="chart-unit">単位: ${unit}</span>` +
     series.map(s => `<span><span class="swatch series-${s.slot}"></span>${s.name}</span>`).join('');
   container.appendChild(legend);
 
@@ -139,7 +139,7 @@ export function drawLineChart(container, labels, series) {
     tooltip.innerHTML = `<div class="chart-tooltip-title">${labels[i]}</div>` +
       series.map(s => {
         const v = s.values[i];
-        const text = v === null ? '<span class="missing">欠測</span>' : `${v.toLocaleString()} ${CONFIG.unit}`;
+        const text = v === null ? '<span class="missing">欠測</span>' : `${v.toLocaleString()} ${unit}`;
         return `<div><span class="swatch series-${s.slot}"></span>${s.name}: ${text}</div>`;
       }).join('');
     tooltip.hidden = false;

@@ -19,6 +19,7 @@
 <!-- ① 絞り込み: サーバ・期間 -->
 <div class="card filters">
   <label>サーバ <select id="serverSelect"><!-- main.js が CONFIG.servers から選択肢を作る --></select></label>
+  <label>種類 <select id="typeSelect"><!-- main.js が CONFIG.dataTypes から選択肢を作る（受信量・送信量など） --></select></label>
   <label>開始日 <input type="date" id="dateFrom"></label>
   <label>終了日 <input type="date" id="dateTo"></label>
   <button id="btnReload" title="CSVを読み直す（最新データの反映）">再読み込み</button>
@@ -52,7 +53,7 @@
 
 <!-- ③ IF一覧: 全IFの集計（見るだけ）。グラフに出ているIFは色の印と太字 -->
 <div class="card">
-  <h2>IF一覧<small>表示期間内の集計 / 色の印が付いたIFがグラフに出ています</small></h2>
+  <h2>IF一覧<small id="tableNote"><!-- main.js が単位を入れて書く --></small></h2>
   <div class="table-wrap"><table id="ifTable"></table></div>
 </div>
 

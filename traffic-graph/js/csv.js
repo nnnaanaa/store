@@ -118,11 +118,17 @@ export function parseWideCsv(text) {
 }
 
 // ---------------------------------------------------------------------
-// 6. サーバ1台分を読み込む（画面側からはこれだけ呼べばよい）
-//   読むファイル: csvDir / サーバ名 / csvFile
-//   encodeURIComponent … サーバ名に空白・日本語・記号が入っていても正しいURLにする
+// 6. 1サーバ・1種類分のCSVを読み込む（画面側からはこれだけ呼べばよい）
+//   server : CONFIG.servers の1つ（{ name, files }）
+//   typeId : CONFIG.dataTypes の id（'rx' など）
+//   読むファイル: csvDir / サーバ名 / files[typeId]
+//   encodeURIComponent … 名前に空白・日本語・記号が入っていても正しいURLにする
 // ---------------------------------------------------------------------
-export async function loadServer(serverName) {
-  const text = await fetchCsvText(encodeURIComponent(serverName) + '/' + CONFIG.csvFile);
+export async function loadCsv(server, typeId) {
+  const file = server.files[typeId];
+  if (!file) {
+    throw new Error(`${server.name} には、この種類のCSVが設定されていません（config.js の files を確認）`);
+  }
+  const text = await fetchCsvText(encodeURIComponent(server.name) + '/' + encodeURIComponent(file));
   return parseWideCsv(text);
 }

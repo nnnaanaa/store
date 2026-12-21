@@ -7,7 +7,7 @@
 async function main() {
   const out = document.getElementById('out');
   try {
-    const res = await fetch('../csv/server01/traffic.csv', { cache: 'no-store' });
+    const res = await fetch('../csv/server01/server01_rx.csv', { cache: 'no-store' });
 
     // 404 などのとき res.ok は false になる
     if (!res.ok) {

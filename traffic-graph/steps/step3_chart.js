@@ -2,7 +2,7 @@
 // STEP3: 1台分・3本のIFを折れ線グラフにする
 // =====================================================================
 
-import { loadServer } from '../js/csv.js';
+import { loadCsv } from '../js/csv.js';
 import { CONFIG } from '../js/config.js';
 import { seriesOf } from '../js/stats.js';
 import { drawLineChart } from '../js/chart-view.js';
@@ -10,7 +10,9 @@ import { drawLineChart } from '../js/chart-view.js';
 CONFIG.csvDir = '../' + CONFIG.csvDir;
 
 async function main() {
-  const data = await loadServer(CONFIG.servers[0]);
+  // 1台目のサーバの、1つ目の種類（受信量）のCSVを読む
+  const type = CONFIG.dataTypes[0];
+  const data = await loadCsv(CONFIG.servers[0], type.id);
 
   // 直近20日分（1日2点 × 20 = 40点）だけにする
   const rows = data.rows.slice(-40);
@@ -25,7 +27,7 @@ async function main() {
     values: seriesOf(rows, i),
   }));
 
-  drawLineChart(document.getElementById('chart'), labels, series);
+  drawLineChart(document.getElementById('chart'), labels, series, type.unit);
 }
 main();
 
