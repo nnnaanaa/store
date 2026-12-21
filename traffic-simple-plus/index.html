@@ -16,13 +16,34 @@
 </p>
 
 <div class="controls">
-  <label>サーバ
-    <!-- value = csv フォルダの中のサーバ名のフォルダ。サーバを増やすときは、フォルダを作って1行足す -->
-    <select id="server">
-      <option value="server01">server01</option>
-      <option value="server02">server02</option>
-      <option value="server03">server03</option>
-      <option value="server04">server04</option>
+  <label>サーバ / SW
+    <!-- value = 「サーバのフォルダ名/そのSWのCSVファイル名」（csv フォルダから見た場所）。
+         optgroup でサーバごとにまとめる。SWやサーバを増やすときは option を足す -->
+    <select id="sw">
+      <optgroup label="server01">
+        <option value="server01/server01_sw01.csv">server01 / SW01</option>
+        <option value="server01/server01_sw02.csv">server01 / SW02</option>
+        <option value="server01/server01_sw03.csv">server01 / SW03</option>
+        <option value="server01/server01_sw04.csv">server01 / SW04</option>
+      </optgroup>
+      <optgroup label="server02">
+        <option value="server02/server02_sw01.csv">server02 / SW01</option>
+        <option value="server02/server02_sw02.csv">server02 / SW02</option>
+        <option value="server02/server02_sw03.csv">server02 / SW03</option>
+        <option value="server02/server02_sw04.csv">server02 / SW04</option>
+      </optgroup>
+      <optgroup label="server03">
+        <option value="server03/server03_sw01.csv">server03 / SW01</option>
+        <option value="server03/server03_sw02.csv">server03 / SW02</option>
+        <option value="server03/server03_sw03.csv">server03 / SW03</option>
+        <option value="server03/server03_sw04.csv">server03 / SW04</option>
+      </optgroup>
+      <optgroup label="server04">
+        <option value="server04/server04_sw01.csv">server04 / SW01</option>
+        <option value="server04/server04_sw02.csv">server04 / SW02</option>
+        <option value="server04/server04_sw03.csv">server04 / SW03</option>
+        <option value="server04/server04_sw04.csv">server04 / SW04</option>
+      </optgroup>
     </select>
   </label>
   <label>IF <select id="iface"></select></label>

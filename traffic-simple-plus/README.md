@@ -12,7 +12,7 @@
 | ③ | **集計の表示**（最新・平均・最大・欠測数） | `index.html` の集計欄、`app.js` の `summarize()` |
 | ④ | **点にマウスを乗せると日時と値を表示** | `app.js` の点を描く所（SVG の `<title>`） |
 
-おまけ: サーバを切り替えても、同じ列のIFを選んだままにします。
+おまけ: SWを切り替えても、同じ列のIFを選んだままにします。
 
 ## フォルダ構成
 
@@ -22,7 +22,7 @@ traffic-simple-plus/
 ├─ style.css           見た目
 ├─ app.js              処理のすべて（約150行）
 ├─ IMPLEMENTATION.md   コードなしの実装メモ（自分で書くとき用）
-└─ csv/                server01/traffic.csv 〜 server04/traffic.csv（サンプル。サーバごとにフォルダ）
+└─ csv/                server01/server01_sw01.csv など（サンプル。4サーバ × SW 4台）
 ```
 
 ## 処理の流れ（app.js）
@@ -30,7 +30,7 @@ traffic-simple-plus/
 > 自分で書く場合は [IMPLEMENTATION.md](IMPLEMENTATION.md)（コードなし）を見ながら書くのがおすすめです。
 > シンプル版を書けていれば、差分（①〜④）だけ足せば完成します。
 
-1. **loadServer()**: CSVを読み、IFの選択肢を作る（選んでいた列番号は残す）
+1. **loadCsv()**: CSVを読み、IFの選択肢を作る（選んでいた列番号は残す）
 2. **toNumber()**: セルの文字 → 数値。空欄・`Nothing` などは `null`
 3. **niceStep()**: 最大値から、きりのいい目盛りの間隔を決める
 4. **summarize()**: 最新・平均・最大・欠測数を計算（`null` は除く）
@@ -56,9 +56,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <traffic-graphの場所>\too
 
 | ファイル | 箇所 | 内容 |
 |---|---|---|
-| `index.html` | サーバの選択欄（`<select id="server">`）の `<option>` | サーバ名（= `csv/` の中のフォルダ名）。サーバを増やすときは1行足す |
-| `app.js` | `CSV_DIR` | CSVの置き場所（例: `'/csvdata/'`）。この中にサーバ名のフォルダを置く |
-| `app.js` | `CSV_FILE` | 各サーバのフォルダの中のCSVファイル名（既定 `traffic.csv`） |
+| `index.html` | サーバ / SW の選択欄（`<select id="sw">`）の `<optgroup>` と `<option>` | 値は「サーバのフォルダ名/SWのCSVファイル名」。表示は「サーバ名 / SW名」。サーバやSWを増やすときは option を足す |
+| `app.js` | `CSV_DIR` | CSVの置き場所（例: `'/csvdata/'`）。この中にサーバ名のフォルダを置き、その中にSWごとのCSVを置く |
 | `app.js` | `ENCODING` | 文字化けしたら `'shift_jis'` |
 | `app.js` | `PER_DAY` | 1日の測定回数（期間 → 件数の計算に使う） |
 | `app.js` | `UNIT` | 値の単位（表示のみ） |
