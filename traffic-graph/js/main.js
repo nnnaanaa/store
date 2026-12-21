@@ -204,7 +204,6 @@ function renderPicker() {
   const full = state.selected.size >= CONFIG.maxSeries;
   $('ifSearch').disabled = full;
   $('btnAddIf').disabled = full;
-  $('btnAddAllIf').disabled = full;
   $('ifSearch').placeholder = full ? `最大${CONFIG.maxSeries}本です（札の × で外すと追加できます）` : 'IF名の一部を入力（例: 1/0/2）';
 }
 
@@ -228,41 +227,6 @@ function addInterfaceFromInput() {
   setPickMsg(`${state.data.interfaces[i]} を追加しました`);
   render();
   if (!input.disabled) input.focus();
-}
-
-// 入力欄の文字を「含む」IFをまとめて追加する（空欄なら全IFが対象）
-//   ・すでに選択中のIFと、期間内が全部欠測のIF（未使用ポートなど）は飛ばす
-//   ・色を見分けられる上限（CONFIG.maxSeries 本）に達したらそこで止める
-function addAllMatching() {
-  const input = $('ifSearch');
-  const text = input.value.trim().toLowerCase();
-  const rows = rowsInRange();
-
-  // 対象: 名前に入力文字を含み、まだ選ばれておらず、期間内に値が1つ以上あるIF
-  const targets = [];
-  state.data.interfaces.forEach((name, i) => {
-    if (!name.toLowerCase().includes(text)) return;
-    if (state.selected.has(i)) return;
-    if (summarize(seriesOf(rows, i)).avg === null) return;
-    targets.push(i);
-  });
-  if (targets.length === 0) {
-    return setPickMsg(text === '' ? '追加できるIFはありません' : `「${input.value.trim()}」を含む、追加できるIFはありません`, true);
-  }
-
-  let added = 0;
-  for (const i of targets) {
-    const slot = freeColorSlot();
-    if (slot === null) break;                      // 上限に達したら止める
-    state.selected.set(i, slot);
-    added++;
-  }
-  input.value = '';
-  const rest = targets.length - added;
-  setPickMsg(rest > 0
-    ? `${added}本を追加しました（最大${CONFIG.maxSeries}本のため、残り${rest}本は追加していません）`
-    : `${added}本を追加しました`, rest > 0);
-  render();
 }
 
 function setPickMsg(msg, isError = false) {
@@ -308,9 +272,6 @@ $('btnAddIf').addEventListener('click', addInterfaceFromInput);
 $('ifSearch').addEventListener('keydown', e => {
   if (e.key === 'Enter') addInterfaceFromInput();
 });
-
-// 全部追加（入力欄の文字を含むものをまとめて）
-$('btnAddAllIf').addEventListener('click', addAllMatching);
 
 // 全部外す
 $('btnClearIf').addEventListener('click', () => {
