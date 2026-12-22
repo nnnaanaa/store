@@ -1,4 +1,4 @@
-# サーバ別 IF通信量グラフ（学習用サンプル）
+# Interface Traffic Graph by Server (Learning Sample)
 
 Tomcat 9 に置くだけで動く、CSV → グラフ表示のサンプルです。
 **コードをコピペせず、理解しながら自分で組み立てる**ことを目的に、段階（STEP）ごとに分けてあります。

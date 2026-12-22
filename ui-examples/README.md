@@ -1,4 +1,4 @@
-# 選択UIの実装例集
+# Selection UI Examples
 
 グラフ画面で使う「選ぶ部品」（プルダウンなど）の作り方を、13通り並べたページです。
 HTML・CSS・JavaScript は分けてあり、各例の処理は `app.js` の同じ番号の関数（`exampleA1()` など）にあります。

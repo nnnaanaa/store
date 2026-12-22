@@ -1,31 +1,61 @@
 // =====================================================================
 // STEP1: CSVをそのまま表示する
 //   fetch() でサーバー上のCSVを取ってきて、先頭5行を画面に出すだけ
+//
+// このファイルで出てくる JavaScript の基本:
+//   ・const        … 「名前を付けて値をしまう箱」を作る。あとから別の値を入れ直せない箱
+//   ・function     … 処理をひとまとめにして名前を付けたもの（関数）。名前() で呼び出す
+//   ・async / await … 時間のかかる処理（ファイルの取得など）の終わりを「待つ」ための書き方
+//   ・try / catch  … エラーが起きても画面が止まらないよう、エラーを受け止める書き方
 // =====================================================================
 
-// fetch() はファイルの取得を「待つ」必要があるので async 関数の中で await を使う
+// async function … 中で await（待つ）を使える関数。
+//   fetch() はサーバーにファイルを取りに行くので、結果が届くまで少し時間がかかる。
+//   await を付けると「結果が届くまで次の行に進まない」ので、上から順に読める形で書ける。
 async function main() {
+  // document.getElementById('out') … HTML の中から id="out" の部品（ここでは <pre>）を探して取り出す
   const out = document.getElementById('out');
+
+  // try { … } の中でエラーが起きると、残りを飛ばして catch (e) { … } に移る
   try {
+    // fetch(場所, 設定) … サーバーからファイルを取ってくる。結果（応答）を res に入れる
+    //   '../csv/…' の「..」は「1つ上のフォルダ」。このページは steps/ にあるので、1つ上の csv/ を指す
+    //   { cache: 'no-store' } … ブラウザに残っている古いコピーを使わず、毎回サーバーから取る
+    //   （{ 名前: 値 } は「オブジェクト」という、名前付きの値をまとめたもの）
     const res = await fetch('../csv/server01/server01_sw01.csv', { cache: 'no-store' });
 
-    // 404 などのとき res.ok は false になる
+    // res.ok … 取得に成功したら true、ファイルがない（404）などのときは false
+    // !res.ok … 「!」は否定。「成功していなければ」という意味になる
     if (!res.ok) {
-      out.textContent = '取得失敗: HTTP ' + res.status;
-      return;
+      // textContent … 部品の中の文字を入れ替える。+ で文字どうしをつなげる
+      out.textContent = '取得失敗: HTTP ' + res.status;   // res.status は 404 などの番号
+      return;                                             // return … ここで関数を終わらせる
     }
 
+    // res.text() … 応答の中身を文字列として取り出す（これも時間がかかるので await）
     const text = await res.text();
-    const lines = text.split(/\r?\n/);       // 改行で行に分ける
+
+    // split(区切り) … 文字列を区切りで分けて「配列」（値を順番に並べたもの）にする
+    //   /\r?\n/ は「正規表現」という文字の模様の書き方。「\r があってもなくてもよい、\n（改行）」
+    //   Windows で作ったファイルの改行は \r\n、それ以外は \n なので、どちらでも分けられるようにしている
+    const lines = text.split(/\r?\n/);
+
+    // lines.length … 配列に入っている数（ここでは行数）
+    // lines.slice(0, 5) … 配列の 0番目から 5番目の手前まで（= 先頭5行）を取り出す
+    // .join('\n') … 配列を改行でつないで1つの文字列に戻す
     out.textContent =
       '全部で ' + lines.length + ' 行\n\n' + lines.slice(0, 5).join('\n');
   } catch (e) {
+    // e … 起きたエラーの情報。e.message にエラーの説明文が入っている
     // HTMLをダブルクリックで開いた（file://）場合などはここに来る
     out.textContent = 'エラー: ' + e.message + '\n→ Tomcat 経由（http://...）で開いているか確認';
   }
 }
+
+// 関数は作っただけでは動かない。ここで1回呼び出して動かす
 main();
 
 // ▼ やってみよう
 //   1. ファイル名を存在しない名前に変えて、どんなメッセージになるか見る
 //   2. lines.slice(0, 5) を lines.slice(-3) にして、末尾（最新）の行を見る
+//      （slice にマイナスの数を渡すと「後ろから数えて」になる）

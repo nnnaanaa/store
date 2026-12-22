@@ -1,4 +1,4 @@
-# IF通信量グラフ（シンプル＋2版）
+# Interface Traffic Graph (Simple Plus 2)
 
 [シンプル＋版](../traffic-simple-plus/) に、さらに機能を4つ足した版です。
 構成（HTML・CSS・JavaScript の3ファイル）は同じです。完全閉域で動きます。

@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>サーバ別 IF通信量</title>
+<title>Interface Traffic by Server</title>
 <link rel="stylesheet" href="css/style.css">
 <!-- 外部ライブラリ・外部サイトへの参照はなし（完全閉域で動く） -->
 </head>
 <body>
-<h1>サーバ別 IF通信量</h1>
+<h1>Interface Traffic by Server</h1>
 
 <!-- 古いブラウザ（Internet Explorer など）では js/main.js が動かないため、この表示が残る。
      対応ブラウザでは main.js が起動時にこの表示を消す -->
@@ -29,7 +29,7 @@
 
 <!-- ② グラフ: 選択したIF（最大8本） -->
 <div class="card">
-  <h2>通信量の推移<small id="chartNote"></small></h2>
+  <h2>Traffic Trend<small id="chartNote"></small></h2>
 
   <!-- IFの選び方: 名前の一部を打つと候補が出る → 追加ボタン（または Enter）で「選択中」に札が増える -->
   <div class="if-picker">
@@ -48,9 +48,9 @@
   <div class="chart-box" id="chart"><!-- js/chart-view.js が SVG を描く --></div>
 </div>
 
-<!-- ③ IF一覧: 全IFの集計（見るだけ）。グラフに出ているIFは色の印と太字 -->
+<!-- ③ IF一覧（Interface List）: 全IFの集計（見るだけ）。グラフに出ているIFは色の印と太字 -->
 <div class="card">
-  <h2>IF一覧<small id="tableNote"><!-- main.js が単位を入れて書く --></small></h2>
+  <h2>Interface List<small id="tableNote"><!-- main.js が単位を入れて書く --></small></h2>
   <div class="table-wrap"><table id="ifTable"></table></div>
 </div>
 
